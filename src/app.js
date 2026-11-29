@@ -6,6 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import { renderers } from "./widgets.js";
 import { buildSettings, h } from "./settings.js";
 import { createStationTab } from "./station.js";
+import { enableChartHover } from "./chart.js";
 import "./settings.css";
 import "./app.css";
 
@@ -29,6 +30,8 @@ export async function startApp() {
   document.documentElement.classList.add("settings-page");
   const root = document.getElementById("app");
   root.className = "app";
+  // Passar o mouse num gráfico mostra hora e valor exatos.
+  enableChartHover(root);
 
   // ---------- Abas ----------
   const panels = {

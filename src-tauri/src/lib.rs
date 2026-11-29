@@ -43,6 +43,13 @@ struct AppState {
     dc_stations: Mutex<Option<(Instant, Vec<Value>)>>,
 }
 
+/// Argumentos do WebView2, iguais em TODAS as janelas (o WebView2 recusa janelas com
+/// argumentos diferentes no mesmo ambiente). Os dois primeiros são os padrão do wry;
+/// os últimos fazem widgets e janela principal dividirem um único processo de renderização,
+/// em vez de um processo (~30 MB) por janela.
+const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
+     --renderer-process-limit=1 --process-per-site";
+
 /// Distância máxima para usar uma estação da Defesa Civil RS na aba Estação.
 const DC_MAX_KM: f64 = 80.0;
 
@@ -429,6 +436,7 @@ fn open_widget(app: &AppHandle, w: &WidgetCfg) -> tauri::Result<()> {
         .resizable(true)
         .always_on_top(w.always_on_top)
         .always_on_bottom(!w.always_on_top)
+        .additional_browser_args(BROWSER_ARGS)
         .build()?;
     set_desktop_owner(&win, !w.always_on_top);
     Ok(())
@@ -498,6 +506,7 @@ fn open_main(app: &AppHandle, tab: &str) {
         .inner_size(760.0, 760.0)
         .min_inner_size(460.0, 420.0)
         .center()
+        .additional_browser_args(BROWSER_ARGS)
         .build();
     if let Err(e) = result {
         eprintln!("erro ao abrir a janela principal: {e}");

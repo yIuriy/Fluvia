@@ -111,14 +111,14 @@ function renderMetar(m) {
     </div>
     <h3>Temperatura e ponto de orvalho</h3>
     ${legend(tempSeries)}
-    ${lineChart(tempSeries, { unit: "°" })}
+    ${lineChart(tempSeries, { unit: "°", tipUnit: " °C", tipDecimals: 1 })}
     <h3>Umidade relativa</h3>
-    ${lineChart([{ points: obs.map((o) => [o.t * 1000, humidity(o.temp, o.dewp)]), cls: "s4" }], { unit: "%", height: 140, max: 100 })}
+    ${lineChart([{ points: obs.map((o) => [o.t * 1000, humidity(o.temp, o.dewp)]), cls: "s4" }], { unit: "%", height: 140, max: 100, tipUnit: " %" })}
     <h3>Pressão</h3>
-    ${lineChart([{ points: pts("altim"), cls: "s5" }], { unit: "", height: 140 })}
+    ${lineChart([{ points: pts("altim"), cls: "s5" }], { unit: "", height: 140, tipUnit: " hPa" })}
     <h3>Vento</h3>
     ${legend(windSeries)}
-    ${lineChart(windSeries, { unit: "", height: 140 })}
+    ${lineChart(windSeries, { unit: "", height: 140, tipUnit: " km/h" })}
     <details>
       <summary class="small muted">Último boletim METAR (texto original)</summary>
       <code class="raw">${esc(last.raw)}</code>
@@ -146,7 +146,7 @@ function renderRain(r) {
       ${tile("Chuva no período", `${fmt(total, 1)} mm`)}
       ${tile("Hora mais chuvosa", wettest && wettest[1] > 0 ? `${fmt(wettest[1], 1)} mm` : "–", wettest && wettest[1] > 0 ? fmtHour(wettest[0]) : "")}
     </div>
-    ${lineChart([{ points, cls: "s1" }], { bars: true, unit: "", decimals: 1, height: 140 })}
+    ${lineChart([{ points, cls: "s1" }], { bars: true, unit: "", decimals: 1, height: 140, tipUnit: " mm" })}
     <p class="muted small">Milímetros por hora.</p>`;
 }
 
@@ -234,17 +234,17 @@ function renderDC(dc) {
     <p class="muted small">Gráficos com médias por hora (por 6 h no período de 7 dias).</p>
     <h3>Temperatura e sensação térmica</h3>
     ${legend(tempSeries)}
-    ${lineChart(tempSeries, { unit: "°" })}
+    ${lineChart(tempSeries, { unit: "°", tipUnit: " °C", tipDecimals: 1 })}
     <h3>Umidade relativa</h3>
-    ${lineChart([{ points: series("umid_rel"), cls: "s4" }], { unit: "%", height: 140, max: 100 })}
+    ${lineChart([{ points: series("umid_rel"), cls: "s4" }], { unit: "%", height: 140, max: 100, tipUnit: " %" })}
     <h3>Chuva</h3>
-    ${lineChart([{ points: series("chuva_mm"), cls: "s1" }], { bars: true, decimals: 1, unit: "", height: 130 })}
+    ${lineChart([{ points: series("chuva_mm"), cls: "s1" }], { bars: true, decimals: 1, unit: "", height: 130, tipUnit: " mm" })}
     <h3>Pressão</h3>
-    ${lineChart([{ points: series("pres_atmos"), cls: "s5" }], { height: 140 })}
+    ${lineChart([{ points: series("pres_atmos"), cls: "s5" }], { height: 140, tipUnit: " hPa", tipDecimals: 1 })}
     <h3>Vento (km/h)</h3>
     ${legend(windSeries)}
-    ${lineChart(windSeries, { height: 140 })}
-    ${showRiver ? `<h3>Nível do rio (cota, m)</h3>${lineChart([{ points: riverSeries, cls: "s1" }], { decimals: 2, height: 140 })}` : ""}`;
+    ${lineChart(windSeries, { height: 140, tipUnit: " km/h", tipDecimals: 1 })}
+    ${showRiver ? `<h3>Nível do rio (cota, m)</h3>${lineChart([{ points: riverSeries, cls: "s1" }], { decimals: 2, height: 140, tipUnit: " m" })}` : ""}`;
 }
 
 /** Cria a aba dentro de `root`. Devolve `load()` para buscar os dados. */

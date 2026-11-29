@@ -46,8 +46,10 @@ O perfil de release otimiza para tamanho (`opt-level = "s"`, LTO, `strip`). Os i
 Defina a variável abaixo antes de iniciar o app e acesse `http://127.0.0.1:9222` (ou `edge://inspect`):
 
 ```powershell
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9222"
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --renderer-process-limit=1 --process-per-site --remote-debugging-port=9222"
 ```
+
+A variável substitui os argumentos que o app passa ao WebView2, por isso repete os de `BROWSER_ARGS` (`src-tauri/src/lib.rs`) antes da porta.
 
 Cada widget e a janela principal aparecem como páginas separadas. Não deixe essa porta aberta no uso normal.
 

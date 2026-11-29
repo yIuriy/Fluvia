@@ -10,7 +10,8 @@ Widgets leves de clima, nível de rio e radar para a área de trabalho do Window
 - **Painel** com tudo maior: gráfico do rio de 24 h a 30 dias e radar animado das últimas 2 h.
 - **Estação**: dados da estação meteorológica automática mais próxima (temperatura, umidade, pressão, vento, chuva) com gráficos.
 - **Automático**: detecta sua localização e escolhe a estação de nível de rio mais próxima que esteja transmitindo.
-- **Leve**: instalador de ~2 MB, fica na bandeja do sistema; a janela principal só existe enquanto está aberta.
+- **Leve**: instalador de ~2 MB, fica na bandeja do sistema; todas as janelas dividem um único processo de renderização e a janela principal só existe enquanto está aberta.
+- **Gráficos interativos**: passe o mouse para ver a hora e o valor exato.
 - **Personalizável**: temas, CSS próprio e `config.json` editável.
 
 | Painel | Estação | Configurações |

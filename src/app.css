@@ -152,6 +152,25 @@
 .s5 { --c: #8e7cc3; }
 .chart .line, .chart .dot { stroke: var(--c); }
 .chart .dot, .chart .bar { fill: var(--c); }
+.chart { cursor: crosshair; }
+.chart .hover-line { stroke: var(--s-muted); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.chart .hover-dot { fill: var(--c); stroke: var(--s-card); stroke-width: 2; pointer-events: none; }
+.chart-tip {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  padding: 6px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--s-border);
+  background: var(--s-card);
+  color: var(--s-fg);
+  font-size: 12px;
+  line-height: 1.5;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+}
+.chart-tip .when { color: var(--s-muted); font-size: 11px; }
+.chart-tip .sw { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; background: var(--c); }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--s-muted); }
 .legend .sw { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; background: var(--c); }
 

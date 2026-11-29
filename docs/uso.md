@@ -36,6 +36,8 @@ Tipos:
 
 A janela é criada só quando aberta e destruída ao fechar, para não ocupar memória.
 
+Em qualquer gráfico do Painel ou da Estação, passe o mouse para ver a hora e o valor exato de cada série naquele ponto.
+
 ### Painel
 
 As mesmas informações dos widgets, maiores:

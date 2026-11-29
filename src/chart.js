@@ -29,11 +29,22 @@ function segments(points) {
  * series: [{ points: [[ms, valor], ...], cls: "s1" | "s2" | ..., label }]
  * opções: max (teto do eixo), height, width (largura do desenho; use perto da largura real para o texto não encolher),
  * unit (sufixo dos rótulos), decimals, bars (colunas a partir de zero),
- * marks: [{ value, cls }] linhas tracejadas (ex.: cotas de alerta).
+ * marks: [{ value, cls }] linhas tracejadas (ex.: cotas de alerta),
+ * tipUnit (sufixo no tooltip; padrão = unit), tipDecimals (casas no tooltip; padrão = decimals).
  */
 export function lineChart(
   series,
-  { height = 170, width = 640, unit = "", decimals = 0, bars = false, marks = [], max = Infinity } = {},
+  {
+    height = 170,
+    width = 640,
+    unit = "",
+    decimals = 0,
+    bars = false,
+    marks = [],
+    max = Infinity,
+    tipUnit = unit,
+    tipDecimals = decimals,
+  } = {},
 ) {
   const W = width;
   const points = series.flatMap((s) => s.points).filter(([, v]) => v != null && Number.isFinite(v));
@@ -90,7 +101,7 @@ export function lineChart(
       const bw = Math.max(1.5, (iw / Math.max(pts.length, 1)) * 0.75);
       for (const [t, v] of pts) {
         if (v <= 0) continue;
-        svg += `<rect class="bar ${s.cls}" x="${(x(t) - bw / 2).toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y(0) - y(v)).toFixed(1)}"><title>${fmtNum(v, decimals)}${unit}</title></rect>`;
+        svg += `<rect class="bar ${s.cls}" x="${(x(t) - bw / 2).toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y(0) - y(v)).toFixed(1)}"/>`;
       }
     } else {
       for (const seg of segments(pts)) {
@@ -101,7 +112,141 @@ export function lineChart(
       }
     }
   }
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">${svg}</svg>`;
+  // Dados para o tooltip: pontos já em coordenadas do desenho.
+  const id = registerChart({
+    W,
+    top: PAD.top,
+    bottom: H - PAD.bottom,
+    left: PAD.left,
+    right: W - PAD.right,
+    unit: tipUnit,
+    decimals: tipDecimals,
+    bars,
+    series: series.map((s) => ({
+      label: s.label ?? "",
+      cls: s.cls,
+      pts: s.points
+        .filter(([, v]) => v != null && Number.isFinite(v))
+        .map(([t, v]) => [x(t), bars ? y(Math.max(v, 0)) : y(v), t, v]),
+    })),
+  });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" data-chart="${id}">${svg}</svg>`;
+}
+
+// ---------- Tooltip ----------
+// Cada gráfico renderizado guarda seus pontos aqui; o listener único em enableChartHover
+// acha o ponto mais próximo do mouse. Só os últimos gráficos ficam guardados.
+
+const REGISTRY = new Map();
+let nextId = 0;
+
+function registerChart(data) {
+  const id = `c${++nextId}`;
+  REGISTRY.set(id, data);
+  while (REGISTRY.size > 80) REGISTRY.delete(REGISTRY.keys().next().value);
+  return id;
+}
+
+/** Índice do ponto com x mais próximo (pts ordenados por x). */
+function nearest(pts, x) {
+  let lo = 0;
+  let hi = pts.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (pts[mid][0] < x) lo = mid;
+    else hi = mid;
+  }
+  return Math.abs(pts[lo][0] - x) <= Math.abs(pts[hi][0] - x) ? lo : hi;
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const fmtWhen = (ms) =>
+  new Date(ms).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+/** Liga o tooltip para todos os gráficos dentro de `root` (chamar uma vez por janela). */
+export function enableChartHover(root = document) {
+  const tip = document.createElement("div");
+  tip.className = "chart-tip";
+  tip.hidden = true;
+  document.body.append(tip);
+  let active = null; // { svg, line, dots }
+
+  function hide() {
+    tip.hidden = true;
+    if (active) {
+      active.line.remove();
+      active.dots.forEach((d) => d.remove());
+      active = null;
+    }
+  }
+
+  function overlayFor(svg, data) {
+    if (active?.svg === svg) return active;
+    hide();
+    const line = document.createElementNS(SVG_NS, "line");
+    line.setAttribute("class", "hover-line");
+    line.setAttribute("y1", data.top);
+    line.setAttribute("y2", data.bottom);
+    const dots = data.series.map((s) => {
+      const c = document.createElementNS(SVG_NS, "circle");
+      c.setAttribute("class", `hover-dot ${s.cls}`);
+      c.setAttribute("r", data.bars ? 0 : 4);
+      return c;
+    });
+    svg.append(line, ...dots);
+    active = { svg, line, dots };
+    return active;
+  }
+
+  root.addEventListener("mousemove", (e) => {
+    const svg = e.target.closest?.("svg.chart");
+    const data = svg && REGISTRY.get(svg.dataset.chart);
+    if (!data) return hide();
+    const rect = svg.getBoundingClientRect();
+    const mx = ((e.clientX - rect.left) / rect.width) * data.W;
+    if (mx < data.left - 6 || mx > data.right + 6) return hide();
+
+    // Ponto mais próximo entre todas as séries define o instante; as outras mostram o valor nele.
+    let best = null;
+    for (const s of data.series) {
+      if (!s.pts.length) continue;
+      const p = s.pts[nearest(s.pts, mx)];
+      if (!best || Math.abs(p[0] - mx) < Math.abs(best[0] - mx)) best = p;
+    }
+    if (!best) return hide();
+    const { line, dots } = overlayFor(svg, data);
+    line.setAttribute("x1", best[0]);
+    line.setAttribute("x2", best[0]);
+
+    const rows = [];
+    data.series.forEach((s, i) => {
+      if (!s.pts.length) return dots[i].setAttribute("visibility", "hidden");
+      const p = s.pts[nearest(s.pts, best[0])];
+      // Séries com buraco no instante (ex.: rajada não informada) ficam de fora.
+      if (Math.abs(p[0] - best[0]) > (data.right - data.left) / 40) {
+        dots[i].setAttribute("visibility", "hidden");
+        return;
+      }
+      dots[i].setAttribute("visibility", "visible");
+      dots[i].setAttribute("cx", p[0]);
+      dots[i].setAttribute("cy", p[1]);
+      const value = `${fmtNum(p[3], data.decimals)}${data.unit}`;
+      rows.push(
+        s.label
+          ? `<div><i class="sw ${s.cls}"></i>${s.label}: <b>${value}</b></div>`
+          : `<div><b>${value}</b></div>`,
+      );
+    });
+    tip.innerHTML = `<div class="when">${fmtWhen(best[2])}</div>${rows.join("")}`;
+    tip.hidden = false;
+    // Perto da borda direita, o tooltip vai para a esquerda do cursor.
+    const { width, height } = tip.getBoundingClientRect();
+    const left = e.clientX + 14 + width > innerWidth ? e.clientX - 14 - width : e.clientX + 14;
+    tip.style.left = `${Math.max(4, left)}px`;
+    tip.style.top = `${Math.max(4, e.clientY - height - 10)}px`;
+  });
+  root.addEventListener("mouseleave", hide);
+  addEventListener("scroll", hide, { passive: true });
 }
 
 /** Legenda com a cor de cada série. */

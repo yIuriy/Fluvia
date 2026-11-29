@@ -32,6 +32,7 @@ O AppClima é um app [Tauri v2](https://tauri.app): um processo Rust cuida da ba
 - **Widgets** (`widget-<id>`): sem borda, transparentes, fora da barra de tarefas. Os presos à área de trabalho ficam "sempre atrás" e têm o Progman (a área de trabalho) como janela dona, o que os mantém visíveis com Win+D.
 - **Principal** (`main`): criada sob demanda e destruída ao fechar. O app continua vivo na bandeja sem janelas.
 - **Instância única:** `tauri-plugin-single-instance` encaminha uma segunda execução para a primeira.
+- **Um processo de renderização:** todas as janelas são criadas com os mesmos argumentos do WebView2 (`BROWSER_ARGS` em `lib.rs`), que incluem `--renderer-process-limit=1 --process-per-site`. Assim widgets e janela principal dividem um único renderer, em vez de um por janela. Com 4 widgets e a janela principal abertos, o uso caiu de ~356 MB para ~256 MB (memória privada somada). O preço: se o renderer travar, todas as janelas travam juntas. O WebView2 exige que todas as janelas do mesmo ambiente usem os mesmos argumentos.
 
 ### Atualização
 
@@ -45,7 +46,7 @@ Sem framework: módulos JS que geram HTML a partir dos dados.
 | --- | --- |
 | `main.js` | Ponto de entrada; pelo rótulo da janela decide se é widget ou a janela principal |
 | `widgets.js` | Renderizadores de cada tipo de widget, inclusive o mapa do radar montado com tiles |
-| `chart.js` | Gráficos SVG com eixos (linhas e barras) |
+| `chart.js` | Gráficos SVG com eixos (linhas e barras) e tooltip com o valor exato sob o mouse |
 | `app.js` | Janela principal: abas, painel, animação do radar, seletor de período do rio |
 | `station.js` | Aba Estação (Defesa Civil ou METAR + ANA) |
 | `settings.js` | Aba Configurações |
