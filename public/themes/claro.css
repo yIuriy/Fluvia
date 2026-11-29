@@ -1,0 +1,11 @@
+/* Tema claro: reaproveita o padrão e só troca as variáveis. */
+@import url("./padrao.css");
+
+:root {
+  --bg: rgba(255, 255, 255, 0.82);
+  --fg: #1b1f27;
+  --muted: rgba(27, 31, 39, 0.55);
+  --accent: #0a62c9;
+  --warn: #c76a00;
+  --danger: #c62828;
+}

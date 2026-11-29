@@ -1,0 +1,53 @@
+/* Mapa do radar: usado pelos widgets e pelo painel. Cor do pino segue --accent do tema. */
+.radar-map {
+  position: relative;
+  width: 100%;
+  flex: none;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #1a1d24;
+}
+.radar-map .tiles,
+.radar-frame { position: absolute; inset: 0; }
+.radar-map img { position: absolute; display: block; user-select: none; pointer-events: none; }
+.radar-frame { opacity: 0; }
+.radar-frame.on { opacity: 0.8; }
+.radar-pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--accent, #6cb6ff);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45);
+}
+.radar-scale {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  height: 4px;
+  border: 1px solid #fff;
+  border-top: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.radar-scale::after {
+  content: attr(data-km);
+  position: absolute;
+  left: 2px;
+  bottom: 6px;
+  font-size: 10px;
+  white-space: nowrap;
+  color: #fff;
+  text-shadow: 0 0 3px #000;
+}
+.radar-credit {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  font-size: 8px;
+  color: rgba(255, 255, 255, 0.75);
+  text-shadow: 0 0 2px #000;
+}

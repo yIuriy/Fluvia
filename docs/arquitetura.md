@@ -1,0 +1,55 @@
+# Arquitetura
+
+O AppClima é um app [Tauri v2](https://tauri.app): um processo Rust cuida da bandeja, das janelas, das requisições e do `config.json`, e cada janela é um WebView2 com HTML/CSS/JS.
+
+```
+┌────────────────────────── processo Rust (src-tauri) ──────────────────────────┐
+│ bandeja · janelas · config.json · laço de atualização · requisições HTTP      │
+│   weather.rs  river.rs  defesacivil.rs  metar.rs  geo.rs                      │
+└──────────────┬─────────────────────────────────────────────┬──────────────────┘
+       eventos │ weather-updated, river-updated,             │ comandos (invoke)
+               │ radar-updated, config-updated               │ get_config, station_data…
+   ┌───────────▼─────────┐   ┌──────────────────┐   ┌───────▼───────────────┐
+   │ widget-temp         │   │ widget-river …   │   │ main (Painel/Estação/ │
+   │ (janela transparente)│   │                  │   │ Configurações)        │
+   └─────────────────────┘   └──────────────────┘   └───────────────────────┘
+```
+
+## Backend (`src-tauri/src/`)
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| `lib.rs` | Inicialização, bandeja, criação das janelas, comandos chamados pelo frontend, laço de atualização, localização e estação automáticas |
+| `config.rs` | Estrutura e leitura/gravação do `config.json` (campos desconhecidos dos widgets são preservados) |
+| `weather.rs` | Open-Meteo (previsão, geocoding) e lista de quadros do RainViewer |
+| `river.rs` | ANA: lista de estações (com cache em disco), nível e chuva, estação mais próxima com dados |
+| `defesacivil.rs` | Defesa Civil RS: GraphQL com as consultas exatas em `defesacivil/*.graphql` |
+| `metar.rs` | aviationweather.gov: aeroporto mais próximo que reporta e seus boletins |
+| `geo.rs` | Localização: `Windows.Devices.Geolocation`, com IP como alternativa, e nome do local pelo Nominatim |
+
+### Janelas
+
+- **Widgets** (`widget-<id>`): sem borda, transparentes, fora da barra de tarefas. Os presos à área de trabalho ficam "sempre atrás" e têm o Progman (a área de trabalho) como janela dona, o que os mantém visíveis com Win+D.
+- **Principal** (`main`): criada sob demanda e destruída ao fechar. O app continua vivo na bandeja sem janelas.
+- **Instância única:** `tauri-plugin-single-instance` encaminha uma segunda execução para a primeira.
+
+### Atualização
+
+Um laço assíncrono atualiza clima, rio e radar a cada `refresh_minutes`, guarda o resultado em memória e emite eventos para as janelas. A cada 6 h também detecta a localização. A aba Estação não entra no laço: busca os dados só quando é aberta, e os aeroportos e estações escolhidos ficam em cache por local.
+
+## Frontend (`src/`)
+
+Sem framework: módulos JS que geram HTML a partir dos dados.
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| `main.js` | Ponto de entrada; pelo rótulo da janela decide se é widget ou a janela principal |
+| `widgets.js` | Renderizadores de cada tipo de widget, inclusive o mapa do radar montado com tiles |
+| `chart.js` | Gráficos SVG com eixos (linhas e barras) |
+| `app.js` | Janela principal: abas, painel, animação do radar, seletor de período do rio |
+| `station.js` | Aba Estação (Defesa Civil ou METAR + ANA) |
+| `settings.js` | Aba Configurações |
+| `*.css` | Estilos da janela principal, do radar e do botão × |
+| `public/themes/` | Temas dos widgets |
+
+A janela principal é carregada com `import()` dinâmico: os widgets não baixam o código das abas.

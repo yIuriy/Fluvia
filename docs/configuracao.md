@@ -1,0 +1,82 @@
+# Configuração
+
+Tudo fica em `%APPDATA%\com.appclima.desktop\` (menu da bandeja › **Abrir pasta de configuração**). A aba Configurações cobre o uso comum; os arquivos abaixo permitem ir além. Depois de editar à mão, use **Recarregar config.json** na bandeja.
+
+## config.json
+
+```json
+{
+  "location": { "name": "Porto Alegre", "lat": -30.03, "lon": -51.23 },
+  "auto_location": true,
+  "auto_station": true,
+  "river_hours": 48,
+  "refresh_minutes": 30,
+  "theme": "padrao",
+  "autostart": false,
+  "river": {
+    "code": "87450020",
+    "name": "USINA DO GASÔMETRO",
+    "river": "RIO GUAÍBA",
+    "alert_cm": null,
+    "flood_cm": null
+  },
+  "widgets": [
+    { "id": "temp", "kind": "temperature", "enabled": true, "x": 40, "y": 40, "width": 240, "height": 150, "always_on_top": false },
+    { "id": "forecast", "kind": "forecast", "enabled": true, "x": 40, "y": 210, "width": 240, "height": 220, "always_on_top": false, "days": 5 },
+    { "id": "river", "kind": "river", "enabled": true, "x": 40, "y": 450, "width": 240, "height": 170, "always_on_top": false },
+    { "id": "radar", "kind": "radar", "enabled": false, "x": 300, "y": 40, "width": 280, "height": 230, "always_on_top": false }
+  ]
+}
+```
+
+| Campo | Descrição |
+| --- | --- |
+| `location` | Local usado para clima, radar e estações |
+| `auto_location` | Detecta o local ao iniciar e a cada 6 h; só troca se mudou mais de 5 km |
+| `auto_station` | Escolhe a estação de nível mais próxima (até 100 km) que esteja transmitindo |
+| `river_hours` | Período do gráfico do rio, em horas (6 a 720) |
+| `refresh_minutes` | Intervalo de atualização (mínimo 5) |
+| `theme` | Arquivo em `public/themes/` sem `.css` (`padrao`, `claro`) |
+| `autostart` | Inicia junto com o Windows |
+| `river` | Estação da ANA (código só com dígitos) e cotas opcionais em cm |
+| `widgets` | Uma janela por item; dá para repetir o mesmo `kind` com outro `id` |
+
+Campos extras de um widget são repassados ao frontend. Exemplos: `days` (previsão); `view` e `map_style` (radar, ver `src/widgets.js`).
+
+Widgets novos de versões futuras entram desligados em configs antigos.
+
+## Temas
+
+Os temas são arquivos CSS em `public/themes/`. Para criar um, copie `padrao.css` e mude as variáveis:
+
+```css
+:root {
+  --bg: rgba(20, 24, 32, 0.72);   /* fundo do cartão */
+  --fg: #f2f4f8;                  /* texto */
+  --muted: rgba(242, 244, 248, 0.6);
+  --accent: #6cb6ff;              /* títulos, linha do gráfico */
+  --radius: 14px;
+  --pad: 14px;
+  --font: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --temp-size: 44px;
+  --warn: #ffb347;                /* alerta do rio */
+  --danger: #ff6b6b;              /* inundação */
+}
+```
+
+Temas embutidos exigem recompilar. Para mudar o visual sem compilar, use o `custom.css`.
+
+## custom.css
+
+Crie `custom.css` na pasta de configuração. Ele é aplicado por cima do tema em todos os widgets:
+
+```css
+:root { --bg: rgba(0, 40, 30, 0.8); --accent: #7fffd4; --temp-size: 60px; }
+.widget-forecast .day { font-weight: 600; }
+```
+
+## Widget novo
+
+1. Em `src/widgets.js`, adicione uma função em `renderers` que recebe `{ weather, river, radar, config, widget }` e devolve HTML.
+2. Adicione um item em `widgets` no `config.json` com `kind` igual ao nome da função.
+3. Para aparecer nas configurações, inclua o nome em `KIND_NAMES` em `src/settings.js`.

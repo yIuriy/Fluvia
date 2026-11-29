@@ -1,0 +1,79 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import "./widget-frame.css";
+
+const win = getCurrentWindow();
+
+if (win.label === "main") {
+  // A janela principal vem num arquivo separado, carregado só quando ela abre.
+  const { startApp } = await import("./app.js");
+  await startApp();
+} else {
+  await startWidget();
+}
+
+// Cada widget é uma janela com label "widget-<id>"; o id liga a janela ao config.json.
+async function startWidget() {
+  const { renderers } = await import("./widgets.js");
+  const widgetId = win.label.replace(/^widget-/, "");
+  const root = document.getElementById("app");
+  const data = { config: null, weather: null, river: null, radar: null };
+
+  async function applyConfig() {
+    data.config = await invoke("get_config");
+    document.getElementById("theme").href = `/themes/${data.config.theme}.css`;
+    document.getElementById("custom-css").textContent = await invoke("get_custom_css");
+    render();
+  }
+
+  function render() {
+    if (!data.config) return;
+    const widget = data.config.widgets.find((w) => w.id === widgetId);
+    const renderer = widget && renderers[widget.kind];
+    root.className = `widget widget-${widget?.kind ?? "desconhecido"}`;
+    root.innerHTML = renderer
+      ? renderer({ ...data, widget })
+      : `<p class="muted">Widget "${widgetId}" sem tipo conhecido.</p>`;
+  }
+
+  // Botão × (aparece ao passar o mouse): remove o widget. Religa em Configurações › Widgets.
+  const close = document.createElement("button");
+  close.className = "widget-close";
+  close.type = "button";
+  close.textContent = "×";
+  close.title = "Remover widget (religue em Configurações › Widgets)";
+  close.addEventListener("click", () => invoke("disable_widget", { id: widgetId }));
+  document.body.append(close);
+
+  // Arrastar o widget clicando em qualquer ponto dele (menos no ×).
+  document.addEventListener("mousedown", (e) => {
+    if (e.button === 0 && !e.target.closest(".widget-close")) win.startDragging();
+  });
+  // Clique direito abre o app no painel.
+  document.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    invoke("show_main", { tab: "painel" });
+  });
+
+  await applyConfig();
+  data.weather = await invoke("get_weather");
+  data.river = await invoke("get_river");
+  data.radar = await invoke("get_radar");
+  render();
+
+  await listen("radar-updated", (e) => {
+    data.radar = e.payload;
+    render();
+  });
+
+  await listen("weather-updated", (e) => {
+    data.weather = e.payload;
+    render();
+  });
+  await listen("river-updated", (e) => {
+    data.river = e.payload;
+    render();
+  });
+  await listen("config-updated", applyConfig);
+}

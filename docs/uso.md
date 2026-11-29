@@ -1,0 +1,64 @@
+# Uso
+
+## Bandeja do sistema
+
+O AppClima fica no ícone da bandeja (perto do relógio). Menu:
+
+| Item | O que faz |
+| --- | --- |
+| Abrir AppClima | Abre a janela principal na aba Painel |
+| Configurações… | Abre a janela principal na aba Configurações |
+| Atualizar agora | Busca todos os dados de novo |
+| Mostrar/ocultar widgets | Esconde todos os widgets ou mostra os ocultos |
+| Recarregar config.json | Relê o arquivo depois de editá-lo à mão |
+| Abrir pasta de configuração | Abre `%APPDATA%\com.appclima.desktop\` |
+| Sair | Salva posições e fecha |
+
+Só uma cópia do app roda por vez: abrir de novo apenas mostra a janela da que já está aberta.
+
+## Widgets
+
+- **Mover:** clique e arraste em qualquer ponto. A posição é salva ao sair.
+- **Remover:** passe o mouse e clique no **×** do canto. Para trazer de volta: Configurações › Widgets › Ativo.
+- **Abrir o painel:** clique direito em qualquer widget.
+- Por padrão ficam presos à área de trabalho (atrás das janelas) e continuam visíveis com Win+D. Para deixar um widget por cima das janelas, marque **Sempre por cima** nas configurações.
+
+Tipos:
+
+| Widget | Mostra |
+| --- | --- |
+| Temperatura agora | Temperatura, condição, sensação térmica, umidade e vento |
+| Previsão | Máxima, mínima e chance de chuva dos próximos dias (1 a 7) |
+| Nível do rio | Nível atual, tendência das últimas 6 h, gráfico e selo de alerta/inundação |
+| Radar | Última imagem de radar num raio de ~150 km (vem desligado) |
+
+## Janela principal
+
+A janela é criada só quando aberta e destruída ao fechar, para não ocupar memória.
+
+### Painel
+
+As mesmas informações dos widgets, maiores:
+
+- **Rio:** botões **24 h · 48 h · 7 dias · 30 dias** escolhem o período do gráfico (vale também para o widget). Mostra mínima, máxima e variação no período e as cotas de alerta/inundação tracejadas, se configuradas.
+- **Radar:** mapa mais largo e botão **▶ Animar últimas 2 h** (quadros a cada 10 min).
+- **Previsão:** semana inteira.
+
+### Estação
+
+Dados da estação meteorológica automática mais próxima, buscados só quando a aba é aberta:
+
+- Valores atuais: temperatura (com tendência), sensação térmica, umidade, vento e rajada, pressão, radiação solar, chuva acumulada e cota do rio com status de alarme.
+- Resumo de hoje e do período (24 h, 48 h ou 7 dias): médias, extremos com horário, chuva total, rajada máxima.
+- Gráficos de temperatura, umidade, chuva, pressão, vento e nível do rio.
+
+No Rio Grande do Sul usa a rede da Defesa Civil; fora dela, o aeroporto mais próximo. Detalhes em [fontes de dados](fontes-de-dados.md).
+
+### Configurações
+
+- **Local:** detectar automaticamente (Windows ou IP) ou buscar uma cidade pelo nome. Escolher à mão desliga a detecção.
+- **Rio:** usar automaticamente a estação mais próxima que esteja transmitindo (até 100 km) ou escolher numa lista. Opcional: cotas de alerta e de inundação em cm, divulgadas pelo SGB (sistema SACE) e pela Defesa Civil.
+- **Widgets:** ativo, sempre por cima, dias da previsão.
+- **Geral:** tema, intervalo de atualização e iniciar com o Windows.
+
+Na primeira execução esta aba abre sozinha.

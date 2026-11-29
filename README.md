@@ -1,0 +1,48 @@
+# AppClima
+
+Widgets leves de clima, nível de rio e radar para a área de trabalho do Windows, com dados públicos e gratuitos (Open-Meteo, ANA, Defesa Civil RS, RainViewer).
+
+![Widgets na área de trabalho](docs/screenshots/widgets.png)
+
+## Recursos
+
+- **Widgets** transparentes presos à área de trabalho: temperatura agora, previsão, nível do rio e radar. Arraste para onde quiser; o × remove.
+- **Painel** com tudo maior: gráfico do rio de 24 h a 30 dias e radar animado das últimas 2 h.
+- **Estação**: dados da estação meteorológica automática mais próxima (temperatura, umidade, pressão, vento, chuva) com gráficos.
+- **Automático**: detecta sua localização e escolhe a estação de nível de rio mais próxima que esteja transmitindo.
+- **Leve**: instalador de ~2 MB, fica na bandeja do sistema; a janela principal só existe enquanto está aberta.
+- **Personalizável**: temas, CSS próprio e `config.json` editável.
+
+| Painel | Estação | Configurações |
+| --- | --- | --- |
+| ![Painel](docs/screenshots/painel.png) | ![Estação](docs/screenshots/estacao.png) | ![Configurações](docs/screenshots/config.png) |
+
+## Instalar
+
+Baixe o instalador na página de [Releases](https://github.com/yIuriy/AppClima/releases) (`AppClima_x.y.z_x64-setup.exe`, sem precisar de administrador).
+
+O instalador não é assinado digitalmente: o Windows SmartScreen vai avisar. Clique em **Mais informações › Executar assim mesmo**.
+
+Requer Windows 10/11 (64 bits) com WebView2, que já vem no Windows 11.
+
+## Compilar
+
+```powershell
+npm install
+npm run tauri dev     # desenvolvimento
+npm run tauri build   # gera os instaladores em src-tauri/target/release/bundle/
+```
+
+Pré-requisitos e detalhes em [docs/desenvolvimento.md](docs/desenvolvimento.md).
+
+## Documentação
+
+- [Uso](docs/uso.md): bandeja, widgets, painel, abas
+- [Configuração](docs/configuracao.md): `config.json`, temas, `custom.css`, widgets novos
+- [Fontes de dados](docs/fontes-de-dados.md): de onde vem cada informação e suas limitações
+- [Arquitetura](docs/arquitetura.md): como o código está organizado
+- [Desenvolvimento](docs/desenvolvimento.md): compilar, depurar, gerar instaladores
+
+## Tecnologia
+
+[Tauri v2](https://tauri.app) (Rust) com frontend em HTML, CSS e JavaScript puro (Vite), sem framework de interface nem biblioteca de gráficos ou mapas.

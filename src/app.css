@@ -1,0 +1,187 @@
+/* Janela principal: abas e painel. As cores vêm das variáveis --s-* de settings.css. */
+.app {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 16px 24px;
+}
+
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  padding: 12px 0 0;
+  margin-bottom: 14px;
+  background: var(--s-bg);
+  border-bottom: 1px solid var(--s-border);
+}
+.tabs button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--s-muted);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.tabs button[aria-selected="true"] {
+  color: var(--s-fg);
+  border-bottom-color: var(--s-accent);
+}
+[hidden] { display: none !important; }
+
+/* Na aba de configurações o rodapé fixo cobre o fim da página: espaço extra. */
+.app .settings { padding: 0 0 80px; max-width: none; }
+
+/* ---------- Painel ---------- */
+.dash {
+  /* Variáveis usadas pelos renderizadores dos widgets. */
+  --accent: var(--s-accent);
+  --muted: var(--s-muted);
+  --warn: #e08a00;
+  --danger: #e53935;
+  --temp-size: 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+.dash .card {
+  background: var(--s-card);
+  border: 1px solid var(--s-border);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.dash .widget-forecast,
+.dash .widget-radar { grid-column: 1 / -1; }
+.dash .radar-play {
+  align-self: flex-start;
+  font: inherit;
+  color: inherit;
+  background: var(--s-bg);
+  border: 1px solid var(--s-border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.dash-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.dash-footer button {
+  font: inherit;
+  color: inherit;
+  background: var(--s-card);
+  border: 1px solid var(--s-border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+/* ---------- Seletor de período (painel e aba Estação) ---------- */
+.periods { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.periods button {
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  background: var(--s-bg);
+  border: 1px solid var(--s-border);
+  border-radius: 999px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+.periods button[aria-pressed="true"] { background: var(--s-accent); border-color: var(--s-accent); color: #fff; }
+.periods button:disabled { opacity: 0.6; cursor: default; }
+
+/* ---------- Aba Estação ---------- */
+.station {
+  --accent: var(--s-accent);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.station-body { display: flex; flex-direction: column; gap: 12px; transition: opacity 0.15s; }
+.station .card {
+  background: var(--s-card);
+  border: 1px solid var(--s-border);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.station h2 { font-size: 16px; margin: 0; }
+.station h3 { font-size: 13px; margin: 10px 0 0; color: var(--s-muted); font-weight: 600; }
+.station .muted, .dash .muted { color: var(--s-muted); }
+.station .small { font-size: 12px; margin: 0; }
+.station .error { color: var(--s-error); margin: 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--s-border);
+  border-radius: 8px;
+  background: var(--s-bg);
+}
+.tile strong { font-size: 18px; font-weight: 600; }
+.station .raw { display: block; margin-top: 6px; font-size: 12px; word-break: break-all; color: var(--s-muted); }
+.station details summary { cursor: pointer; }
+
+/* ---------- Gráficos (chart.js) ---------- */
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart text { fill: var(--s-muted); font-size: 11px; font-family: inherit; }
+.chart .grid { stroke: var(--s-border); stroke-width: 1; }
+.chart .line { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.chart .mark { stroke-width: 1; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.chart .mark.warn { stroke: #e08a00; }
+.chart .mark.danger { stroke: #e53935; }
+.s1 { --c: var(--s-accent); }
+.s2 { --c: #e08a00; }
+.s3 { --c: #e53935; }
+.s4 { --c: #26a69a; }
+.s5 { --c: #8e7cc3; }
+.chart .line, .chart .dot { stroke: var(--c); }
+.chart .dot, .chart .bar { fill: var(--c); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--s-muted); }
+.legend .sw { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; background: var(--c); }
+
+/* Selos de alarme do rio (Defesa Civil). */
+.badge { font-weight: 600; font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; align-self: flex-start; }
+.badge.ok { color: #69a82f; }
+.badge.attention { color: #c9a000; }
+.badge.warn { color: #e67819; }
+.badge.danger { color: #e20228; }
+
+/* Classes dos renderizadores (mesmos nomes dos temas dos widgets). */
+.dash .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dash .big { justify-content: flex-start; }
+.dash .place { font-weight: 600; color: var(--accent); }
+.dash .temp { font-size: var(--temp-size); font-weight: 300; line-height: 1; }
+.dash .icon { font-size: 26px; }
+.dash .big .icon { font-size: 44px; }
+.dash .label { margin: 0; }
+.dash .muted { color: var(--muted); }
+.dash .small { font-size: 12px; }
+.dash .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.dash .day { width: 48px; text-transform: capitalize; }
+.dash .minmax { min-width: 80px; text-align: right; }
+.dash .widget-river .temp { font-size: calc(var(--temp-size) * 0.8); }
+.dash .widget-river .temp small { font-size: 0.45em; }
+.dash .temp.warn, .dash .badge.warn { color: var(--warn); }
+.dash .temp.danger, .dash .badge.danger { color: var(--danger); }
+.dash .badge { font-weight: 600; font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.dash .spark { width: 100%; height: 90px; flex: none; overflow: visible; }
+.dash .spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.dash .spark .mark { stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.dash .spark .mark.warn { stroke: var(--warn); }
+.dash .spark .mark.danger { stroke: var(--danger); }
