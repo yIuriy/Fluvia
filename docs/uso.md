@@ -19,6 +19,7 @@ Só uma cópia do app roda por vez: abrir de novo apenas mostra a janela da que 
 ## Widgets
 
 - **Mover:** clique e arraste em qualquer ponto. A posição é salva ao sair.
+- **Tamanho:** arraste a borda lateral para mudar a largura. A altura se ajusta sozinha ao conteúdo (ex.: mais dias de previsão deixam o widget mais alto). Widgets não maximizam.
 - **Remover:** passe o mouse e clique no **×** do canto. Para trazer de volta: Configurações › Widgets › Ativo.
 - **Abrir o painel:** clique direito em qualquer widget.
 - Por padrão ficam presos à área de trabalho (atrás das janelas) e continuam visíveis com Win+D. Para deixar um widget por cima das janelas, marque **Sempre por cima** nas configurações.

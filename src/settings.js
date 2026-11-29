@@ -3,8 +3,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 const THEMES = [
-  ["padrao", "Escuro (padrão)"],
-  ["claro", "Claro"],
+  ["padrao", "Pampa escuro (padrão)"],
+  ["claro", "Pampa claro"],
+  ["classico", "Clássico (v0.1)"],
 ];
 const KIND_NAMES = {
   temperature: "Temperatura agora",

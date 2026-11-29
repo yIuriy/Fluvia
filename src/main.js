@@ -2,6 +2,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import "./widget-frame.css";
+// Fontes da identidade Pampa, empacotadas no app (funcionam offline, sem Google Fonts).
+import "@fontsource-variable/inter";
+import "@fontsource-variable/bricolage-grotesque";
 
 const win = getCurrentWindow();
 
@@ -52,13 +55,25 @@ async function startWidget() {
 
   // Arrastar o widget clicando em qualquer ponto dele (menos no ×).
   document.addEventListener("mousedown", (e) => {
-    if (e.button === 0 && !e.target.closest(".widget-close")) win.startDragging();
+    // Só o primeiro clique arrasta: num duplo clique o Windows maximizaria a janela.
+    if (e.button === 0 && e.detail === 1 && !e.target.closest(".widget-close")) win.startDragging();
   });
   // Clique direito abre o app no painel.
   document.addEventListener("contextmenu", (e) => {
     e.preventDefault();
     invoke("show_main", { tab: "painel" });
   });
+
+  // A altura da janela acompanha o conteúdo: sem espaço vazio e sem linha cortada.
+  // O usuário escolhe só a largura (arrastando a borda lateral).
+  let fitTimer = 0;
+  new ResizeObserver(() => {
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(() => {
+      const h = Math.ceil(root.getBoundingClientRect().height);
+      if (h > 0 && Math.abs(h - innerHeight) > 2) invoke("fit_widget", { id: widgetId, height: h });
+    }, 120);
+  }).observe(root);
 
   await applyConfig();
   data.weather = await invoke("get_weather");

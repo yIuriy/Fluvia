@@ -1,7 +1,7 @@
 //! Telemetria da ANA (ServiceANA.asmx, sem cadastro, respostas em XML):
 //! nível dos rios e chuva medida, em intervalos de 15 min.
 
-use crate::config;
+use crate::{config, net};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::HashSet,
@@ -38,20 +38,15 @@ struct Reading {
     rain: Option<f64>,
 }
 
+const SOURCE: &str = "a ANA";
+
 async fn get_text(url: &str) -> Result<String, String> {
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(60))
-        .build()
-        .map_err(|e| e.to_string())?;
-    client
-        .get(url)
-        .send()
-        .await
-        .and_then(|r| r.error_for_status())
-        .map_err(|e| format!("falha ao acessar a ANA: {e}"))?
+    let client = net::client(60);
+    net::send(SOURCE, || client.get(url))
+        .await?
         .text()
         .await
-        .map_err(|e| format!("resposta inválida da ANA: {e}"))
+        .map_err(|e| net::friendly(SOURCE, &e))
 }
 
 fn child_text(node: roxmltree::Node<'_, '_>, tag: &str) -> String {
@@ -64,7 +59,7 @@ fn child_text(node: roxmltree::Node<'_, '_>, tag: &str) -> String {
 }
 
 fn parse_xml(xml: &str) -> Result<roxmltree::Document<'_>, String> {
-    roxmltree::Document::parse(xml).map_err(|e| format!("XML inválido da ANA: {e}"))
+    roxmltree::Document::parse(xml).map_err(|e| net::unexpected(SOURCE, e))
 }
 
 fn parse_stations(xml: &str) -> Result<Vec<Station>, String> {
@@ -189,7 +184,7 @@ fn parse_time(t: &str) -> Option<chrono::NaiveDateTime> {
 /// Leituras das últimas `hours` horas (contadas a partir da leitura mais recente), em ordem cronológica.
 async fn fetch_readings(code: &str, hours: i64) -> Result<Vec<Reading>, String> {
     if code.is_empty() || !code.chars().all(|c| c.is_ascii_digit()) {
-        return Err(format!("código de estação inválido: {code}"));
+        return Err(format!("Código de estação inválido: {code}. Escolha a estação de novo nas Configurações."));
     }
     let now = chrono::Local::now();
     let start = now - chrono::TimeDelta::hours(hours);
@@ -230,7 +225,7 @@ pub async fn fetch_levels(code: &str, hours: i64) -> Result<Vec<(String, f64)>, 
         .filter_map(|r| r.level.map(|v| (r.time, v)))
         .collect();
     if out.is_empty() {
-        return Err("a estação não enviou leituras de nível no período".into());
+        return Err("A estação não enviou leituras de nível no período. Ela pode estar sem transmitir.".into());
     }
     Ok(out)
 }
@@ -243,7 +238,7 @@ pub async fn fetch_rain(code: &str, hours: i64) -> Result<Vec<(String, f64)>, St
         .filter_map(|r| r.rain.map(|v| (r.time, v)))
         .collect();
     if out.is_empty() {
-        return Err("a estação não enviou dados de chuva no período".into());
+        return Err("A estação não enviou dados de chuva no período.".into());
     }
     Ok(out)
 }

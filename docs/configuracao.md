@@ -37,7 +37,7 @@ Tudo fica em `%APPDATA%\com.appclima.desktop\` (menu da bandeja › **Abrir past
 | `auto_station` | Escolhe a estação de nível mais próxima (até 100 km) que esteja transmitindo |
 | `river_hours` | Período do gráfico do rio, em horas (6 a 720) |
 | `refresh_minutes` | Intervalo de atualização (mínimo 5) |
-| `theme` | Arquivo em `public/themes/` sem `.css` (`padrao`, `claro`) |
+| `theme` | Arquivo em `public/themes/` sem `.css`: `padrao` (Pampa escuro), `claro` (Pampa claro), `classico` (visual da v0.1) |
 | `autostart` | Inicia junto com o Windows |
 | `river` | Estação da ANA (código só com dígitos) e cotas opcionais em cm |
 | `widgets` | Uma janela por item; dá para repetir o mesmo `kind` com outro `id` |
@@ -52,18 +52,22 @@ Os temas são arquivos CSS em `public/themes/`. Para criar um, copie `padrao.css
 
 ```css
 :root {
-  --bg: rgba(20, 24, 32, 0.72);   /* fundo do cartão */
-  --fg: #f2f4f8;                  /* texto */
-  --muted: rgba(242, 244, 248, 0.6);
-  --accent: #6cb6ff;              /* títulos, linha do gráfico */
-  --radius: 14px;
-  --pad: 14px;
-  --font: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-  --temp-size: 44px;
-  --warn: #ffb347;                /* alerta do rio */
-  --danger: #ff6b6b;              /* inundação */
+  --bg: rgba(30, 42, 56, 0.82);   /* fundo do cartão */
+  --fg: #f3eedf;                  /* texto */
+  --muted: rgba(243, 238, 223, 0.62);
+  --accent: #e0a75e;              /* títulos, pino do radar */
+  --chart: #8cc3e3;               /* linhas dos gráficos */
+  --radius: 20px;
+  --pad: 15px;
+  --font: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Segoe UI", sans-serif;  /* títulos e números */
+  --temp-size: 46px;
+  --warn: #e67819;                /* alerta do rio */
+  --danger: #e20228;              /* inundação */
 }
 ```
+
+As fontes Inter e Bricolage Grotesque vêm empacotadas no app (`@fontsource`), sem depender de internet. As cores de alerta seguem a escala da Defesa Civil RS; evite trocá-las por tons parecidos com o destaque.
 
 Temas embutidos exigem recompilar. Para mudar o visual sem compilar, use o `custom.css`.
 

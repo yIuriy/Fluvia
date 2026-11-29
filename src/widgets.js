@@ -44,6 +44,9 @@ const esc = (s) =>
 
 const loading = `<p class="muted">Carregando…</p>`;
 
+/** Caixa de erro: mensagem amigável do backend (sem URL), com ícone. */
+const errorBox = (msg) => `<p class="error-box small"><span aria-hidden="true">⚠️</span><span>${esc(msg)}</span></p>`;
+
 export const renderers = {
   temperature({ weather, config }) {
     const c = weather?.current;
@@ -99,7 +102,7 @@ export const renderers = {
         <span class="muted small">${esc(cfg.river ? cfg.name : "")}</span>
       </header>`;
     if (!river || river.code !== cfg.code) return header + loading;
-    if (river.error) return `${header}<p class="muted small">⚠️ ${esc(river.error)}</p>`;
+    if (river.error) return header + errorBox(river.error);
 
     const readings = river.readings;
     const [lastTime, last] = readings.at(-1);
@@ -120,8 +123,9 @@ export const renderers = {
       </div>
       <p class="label small">${trend(readings)}</p>
       ${widget?.full_chart ? riverChart(readings, cfg) : sparkline(readings, cfg)}
+      ${widget?.full_chart && river.notice ? `<p class="notice small">${esc(river.notice)}</p>` : ""}
       <footer class="row small muted">
-        <span>${ageHours > 3 ? "⚠️ " : ""}Leitura ${lastTime.slice(11, 16)} (${lastDate.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })})</span>
+        <span${!widget?.full_chart && river.notice ? ` title="${esc(river.notice)}"` : ""}>${ageHours > 3 || river.notice ? "⚠️ " : ""}Leitura ${lastTime.slice(11, 16)} (${lastDate.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })})</span>
         ${cfg.alert_cm != null ? `<span>Alerta ${(cfg.alert_cm / 100).toFixed(2)} m</span>` : ""}
       </footer>`;
   },
@@ -265,7 +269,7 @@ renderers.station = ({ station }) => {
 
   const m = station.metar;
   if (!m || m.error) {
-    return `<header class="place">Estação</header><p class="muted small">⚠️ ${esc(m?.error ?? "sem dados")}</p>`;
+    return `<header class="place">Estação</header>${errorBox(m?.error ?? "Sem estação meteorológica com dados por perto.")}`;
   }
   const last = m.obs.at(-1);
   const kmh = (kt) => (num(kt) == null ? null : kt * 1.852);

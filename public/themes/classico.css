@@ -1,0 +1,57 @@
+/* Tema clássico: o visual da v0.1.0 (cartão escuro azulado, Segoe UI). */
+:root {
+  --bg: rgba(20, 24, 32, 0.72);
+  --fg: #f2f4f8;
+  --muted: rgba(242, 244, 248, 0.6);
+  --accent: #6cb6ff;
+  --radius: 14px;
+  --pad: 14px;
+  --font: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --temp-size: 44px;
+  --warn: #ffb347;
+  --danger: #ff6b6b;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: transparent; /* a janela é transparente; só o cartão aparece */
+  overflow: hidden;
+  user-select: none;
+  cursor: default;
+}
+
+.widget {
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--pad);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.big { justify-content: flex-start; }
+.place { font-weight: 600; color: var(--accent); }
+.temp { font-size: var(--temp-size); font-weight: 300; line-height: 1; }
+.icon { font-size: 22px; }
+.big .icon { font-size: 34px; }
+.label { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 11px; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.day { width: 40px; text-transform: capitalize; }
+.minmax { min-width: 64px; text-align: right; }
+
+/* Widget do rio */
+.widget-river .temp { font-size: calc(var(--temp-size) * 0.8); }
+.widget-river .temp small { font-size: 0.45em; }
+.temp.warn, .badge.warn { color: var(--warn); }
+.temp.danger, .badge.danger { color: var(--danger); }
+.badge { font-weight: 600; font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }

@@ -2,6 +2,7 @@ mod config;
 mod defesacivil;
 mod geo;
 mod metar;
+mod net;
 mod river;
 mod weather;
 
@@ -217,6 +218,19 @@ async fn rain_part(app: &AppHandle, loc: &Location, hours: u64) -> Result<Value,
     }
 }
 
+/// Ajusta a altura da janela do widget ao conteúdo (a largura continua a do usuário).
+/// Chamado pelo frontend sempre que o conteúdo muda de tamanho.
+#[tauri::command]
+async fn fit_widget(app: AppHandle, id: String, height: f64) -> Result<(), String> {
+    let win = app
+        .get_webview_window(&format!("{WIDGET_PREFIX}{id}"))
+        .ok_or_else(|| format!("widget não aberto: {id}"))?;
+    let scale = win.scale_factor().map_err(|e| e.to_string())?;
+    let width = win.inner_size().map_err(|e| e.to_string())?.to_logical::<f64>(scale).width;
+    win.set_size(LogicalSize::new(width, height.clamp(60.0, 900.0)))
+        .map_err(|e| e.to_string())
+}
+
 /// Botão × de um widget: desliga e fecha. Dá para religar em Configurações › Widgets.
 #[tauri::command]
 async fn disable_widget(app: AppHandle, id: String) -> Result<(), String> {
@@ -309,22 +323,54 @@ async fn refresh_river(app: &AppHandle) -> Result<(), String> {
         *state.river.lock().unwrap() = None;
         return app.emit("river-updated", Value::Null).map_err(|e| e.to_string());
     };
-    let hours = state.config.lock().unwrap().river_hours.clamp(6, 720);
-    let result = river::fetch_levels(&cfg.code, hours as i64).await;
+    let (hours, every) = {
+        let c = state.config.lock().unwrap();
+        (c.river_hours.clamp(6, 720), c.refresh_minutes.max(5))
+    };
+    // Período longo falhou? Tenta 48 h antes de desistir, e avisa o usuário.
+    let (result, shown_hours, notice) = match river::fetch_levels(&cfg.code, hours as i64).await {
+        Ok(r) => (Ok(r), hours, None),
+        Err(e) if hours > 48 => match river::fetch_levels(&cfg.code, 48).await {
+            Ok(r) => {
+                let notice = format!("Não deu para carregar {}; mostrando as últimas 48 h. {e}", period_label(hours));
+                (Ok(r), 48, Some(notice))
+            }
+            Err(e2) => (Err(e2), hours, None),
+        },
+        Err(e) => (Err(e), hours, None),
+    };
+    let retry = format!("Nova tentativa na próxima atualização (a cada {every} min).");
     let data = {
         let mut slot = state.river.lock().unwrap();
         match &result {
             Ok(readings) => {
-                *slot = Some(json!({ "code": cfg.code, "hours": hours, "readings": readings }))
+                *slot = Some(json!({
+                    "code": cfg.code, "hours": shown_hours, "readings": readings, "notice": notice,
+                }))
             }
-            // Mantém as leituras anteriores se a ANA falhar; só mostra o erro se não houver nada.
-            Err(e) if slot.is_none() => *slot = Some(json!({ "code": cfg.code, "error": e })),
-            Err(_) => {}
+            Err(e) => {
+                let same_station = slot.as_ref().is_some_and(|s| s["code"] == cfg.code.as_str() && s["readings"].is_array());
+                if same_station {
+                    // Mantém as leituras anteriores e só avisa que estão desatualizadas.
+                    if let Some(s) = slot.as_mut() {
+                        s["notice"] = json!(format!("Mostrando as últimas leituras obtidas. {e} {retry}"));
+                    }
+                } else {
+                    *slot = Some(json!({ "code": cfg.code, "error": format!("{e} {retry}") }));
+                }
+            }
         }
         slot.clone()
     };
     app.emit("river-updated", data).map_err(|e| e.to_string())?;
     result.map(|_| ())
+}
+
+fn period_label(hours: u64) -> String {
+    match hours {
+        h if h % 24 == 0 && h > 48 => format!("{} dias", h / 24),
+        h => format!("{h} h"),
+    }
 }
 
 async fn refresh_radar(app: &AppHandle) -> Result<(), String> {
@@ -464,6 +510,11 @@ fn open_widget(app: &AppHandle, w: &WidgetCfg) -> tauri::Result<()> {
         .shadow(false)
         .skip_taskbar(true)
         .resizable(true)
+        // Arrastar usa a "barra de título" invisível: sem isto, duplo clique maximiza o widget.
+        .maximizable(false)
+        .minimizable(false)
+        .min_inner_size(160.0, 60.0)
+        .max_inner_size(900.0, 900.0)
         .always_on_top(w.always_on_top)
         .always_on_bottom(!w.always_on_top)
         .additional_browser_args(BROWSER_ARGS)
@@ -606,6 +657,7 @@ pub fn run() {
             save_settings,
             set_river_hours,
             disable_widget,
+            fit_widget,
             station_data,
             get_station,
             show_main
@@ -671,6 +723,10 @@ pub fn run() {
             let Some(id) = window.label().strip_prefix(WIDGET_PREFIX) else {
                 return;
             };
+            // Maximizado ou minimizado não é posição/tamanho escolhido pelo usuário: não salva.
+            if window.is_maximized().unwrap_or(false) || window.is_minimized().unwrap_or(false) {
+                return;
+            }
             let scale = window.scale_factor().unwrap_or(1.0);
             let state = window.state::<AppState>();
             let mut cfg = state.config.lock().unwrap();

@@ -2,13 +2,12 @@
 //! Fonte: aviationweather.gov (NOAA), gratuita e sem chave. Histórico de ~7 dias.
 //! Obs.: o INMET exige token para os dados das estações automáticas; por isso o METAR.
 
-use crate::river::haversine_km;
+use crate::{net, river::haversine_km};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::time::Duration;
 
 const API: &str = "https://aviationweather.gov/api/data";
-const USER_AGENT: &str = "AppClima/0.1 (widget de clima para desktop)";
+const SOURCE: &str = "o serviço de METAR (aviationweather.gov)";
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct MetarStation {
@@ -20,21 +19,13 @@ pub struct MetarStation {
 }
 
 async fn get_json(url: reqwest::Url) -> Result<Value, String> {
-    let resp = reqwest::Client::builder()
-        .user_agent(USER_AGENT)
-        .timeout(Duration::from_secs(30))
-        .build()
-        .map_err(|e| e.to_string())?
-        .get(url)
-        .send()
-        .await
-        .and_then(|r| r.error_for_status())
-        .map_err(|e| format!("falha ao acessar aviationweather.gov: {e}"))?;
+    let client = net::client(30);
+    let resp = net::send(SOURCE, || client.get(url.clone())).await?;
     // 204 = sem dados para o pedido.
     if resp.status() == reqwest::StatusCode::NO_CONTENT {
         return Ok(Value::Array(vec![]));
     }
-    resp.json().await.map_err(|e| format!("resposta inválida do METAR: {e}"))
+    resp.json().await.map_err(|e| net::friendly(SOURCE, &e))
 }
 
 fn url(path: &str, params: &[(&str, String)]) -> Result<reqwest::Url, String> {
@@ -69,7 +60,7 @@ pub async fn nearest(lat: f64, lon: f64) -> Result<MetarStation, String> {
     candidates.sort_by(|a, b| a.distance_km.total_cmp(&b.distance_km));
     candidates.truncate(20);
     if candidates.is_empty() {
-        return Err("nenhum aeroporto com METAR na região".into());
+        return Err("Não há aeroporto com boletim METAR na região.".into());
     }
     let ids = candidates.iter().map(|c| c.id.as_str()).collect::<Vec<_>>().join(",");
     let recent = get_json(url("metar", &[("ids", ids), ("format", "json".into()), ("hours", "3".into())])?).await?;
@@ -82,7 +73,7 @@ pub async fn nearest(lat: f64, lon: f64) -> Result<MetarStation, String> {
     candidates
         .into_iter()
         .find(|c| reporting.contains(&c.id.as_str()))
-        .ok_or_else(|| "nenhum aeroporto próximo reportou nas últimas 3 h".into())
+        .ok_or_else(|| "Nenhum aeroporto próximo mandou boletim nas últimas 3 h.".into())
 }
 
 /// Observações das últimas `hours` horas, da mais antiga à mais nova, só com os campos usados.
@@ -109,7 +100,7 @@ pub async fn observations(id: &str, hours: u64) -> Result<Vec<Value>, String> {
     obs.sort_by_key(|o| o["t"].as_i64().unwrap_or(0));
     obs.dedup_by_key(|o| o["t"].as_i64());
     if obs.is_empty() {
-        return Err(format!("{id} não reportou no período"));
+        return Err(format!("O aeroporto {id} não mandou boletins no período."));
     }
     Ok(obs)
 }

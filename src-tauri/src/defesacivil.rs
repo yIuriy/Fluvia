@@ -6,31 +6,38 @@
 //! Unidades (as mesmas que o site mostra): temperatura °C, umidade %, pressão hPa,
 //! vento km/h, chuva mm, radiação W/m², nível do rio em metros de cota (altitude da água).
 
-use crate::river::haversine_km;
+use crate::{net, river::haversine_km};
 use serde_json::{json, Value};
 use std::time::Duration;
 
 const API: &str = "https://redehidrometeorologica.defesacivil.rs.gov.br/graphql";
-const USER_AGENT: &str = "AppClima/0.1 (widget de clima para desktop)";
+const SOURCE: &str = "a Defesa Civil RS";
 const TAGS_QUERY: &str = include_str!("defesacivil/tags.graphql");
 const HISTORIC_QUERY: &str = include_str!("defesacivil/historic.graphql");
 
 async fn post(operation: &str, query: &str, variables: Value) -> Result<Value, String> {
-    let body: Value = reqwest::Client::builder()
-        .user_agent(USER_AGENT)
-        .timeout(Duration::from_secs(40))
-        .build()
-        .map_err(|e| e.to_string())?
-        .post(API)
-        .json(&json!({ "operationName": operation, "query": query, "variables": variables }))
-        .send()
-        .await
-        .map_err(|e| format!("falha ao acessar a Defesa Civil RS: {e}"))?
-        .json()
-        .await
-        .map_err(|e| format!("resposta inválida da Defesa Civil RS: {e}"))?;
-    if let Some(msg) = body["errors"][0]["message"].as_str() {
-        return Err(format!("Defesa Civil RS: {msg}"));
+    let client = net::client(40);
+    let payload = json!({ "operationName": operation, "query": query, "variables": variables });
+    let send = || async { client.post(API).json(&payload).send().await };
+    // A API responde 400 com um JSON explicando o erro, então o corpo é lido mesmo sem 2xx.
+    let mut resp = send().await.map_err(|e| net::friendly(SOURCE, &e))?;
+    if resp.status().is_server_error() {
+        eprintln!("[{SOURCE}] HTTP {}; tentando de novo", resp.status());
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        resp = send().await.map_err(|e| net::friendly(SOURCE, &e))?;
+        if resp.status().is_server_error() {
+            return Err(format!("A Defesa Civil RS está fora do ar ou instável agora (erro {}).", resp.status().as_u16()));
+        }
+    }
+    let body: Value = resp.json().await.map_err(|e| net::friendly(SOURCE, &e))?;
+    if let Some(err) = body["errors"].get(0) {
+        eprintln!("[{SOURCE}] {err}");
+        return Err(match err["extensions"]["code"].as_str() {
+            Some("QUERY_NOT_ALLOWED") => {
+                "A Defesa Civil RS mudou a forma de consultar os dados. O app precisa ser atualizado.".into()
+            }
+            _ => "A Defesa Civil RS não aceitou a consulta agora.".into(),
+        });
     }
     Ok(body["data"].clone())
 }
@@ -97,7 +104,7 @@ pub async fn historic(code: &str, hours: u64) -> Result<Vec<Value>, String> {
     .await?;
     let items = data["historic"]["items"].as_array().cloned().unwrap_or_default();
     if items.is_empty() {
-        return Err(format!("a estação {code} não tem dados no período"));
+        return Err(format!("A estação {code} da Defesa Civil RS não tem dados no período."));
     }
     Ok(items)
 }

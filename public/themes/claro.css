@@ -1,11 +1,14 @@
-/* Tema claro: reaproveita o padrão e só troca as variáveis. */
+/* Tema claro "Pampa": palha translúcida, títulos em terra escura, gráficos em azul do rio. */
 @import url("./padrao.css");
 
 :root {
-  --bg: rgba(255, 255, 255, 0.82);
-  --fg: #1b1f27;
-  --muted: rgba(27, 31, 39, 0.55);
-  --accent: #0a62c9;
+  --bg: rgba(245, 240, 226, 0.88);
+  --fg: #1e2a38;
+  --muted: rgba(30, 42, 56, 0.6);
+  --accent: #9a5f1f;
+  --chart: #2f6f9a;
   --warn: #c76a00;
   --danger: #c62828;
 }
+
+.badge { background: rgba(255, 255, 255, 0.5); }

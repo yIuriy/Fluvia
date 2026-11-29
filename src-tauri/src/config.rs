@@ -144,6 +144,9 @@ impl Default for Config {
     }
 }
 
+/// Maior largura/altura aceita para um widget ao carregar o config.
+const MAX_WIDGET_SIZE: f64 = 900.0;
+
 pub fn dir(app: &AppHandle) -> PathBuf {
     app.path()
         .app_config_dir()
@@ -160,10 +163,19 @@ pub fn load(app: &AppHandle) -> (Config, bool) {
                 eprintln!("config.json inválido ({e}); usando padrões");
                 Config::default()
             });
+            let defaults = Config::default().widgets;
             // Widgets criados em versões novas entram desligados em configs antigos.
-            for w in Config::default().widgets {
+            for w in &defaults {
                 if !cfg.widgets.iter().any(|c| c.id == w.id) {
-                    cfg.widgets.push(WidgetCfg { enabled: false, ..w });
+                    cfg.widgets.push(WidgetCfg { enabled: false, ..w.clone() });
+                }
+            }
+            // Tamanho absurdo (ex.: salvo enquanto o widget estava maximizado) volta ao padrão.
+            for w in cfg.widgets.iter_mut() {
+                if w.width > MAX_WIDGET_SIZE || w.height > MAX_WIDGET_SIZE || w.width < 80.0 || w.height < 60.0 {
+                    let d = defaults.iter().find(|d| d.kind == w.kind);
+                    w.width = d.map_or(260.0, |d| d.width);
+                    w.height = d.map_or(220.0, |d| d.height);
                 }
             }
             (cfg, false)

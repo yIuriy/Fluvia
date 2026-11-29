@@ -2,11 +2,10 @@
 //! 1º: serviço de localização do Windows (preciso; exige "Localização" ligada nas configurações de privacidade).
 //! 2º: localização aproximada pelo IP (ipwho.is, nível de cidade).
 
-use crate::config::Location;
+use crate::{config::Location, net};
 use serde_json::Value;
 use std::time::Duration;
 
-const USER_AGENT: &str = "AppClima/0.1 (widget de clima para desktop)";
 
 pub async fn detect() -> Result<Location, String> {
     match windows_position().await {
@@ -44,27 +43,16 @@ fn windows_geolocator() -> Result<(f64, f64), String> {
 
 #[cfg(not(windows))]
 fn windows_geolocator() -> Result<(f64, f64), String> {
-    Err("só disponível no Windows".into())
+    Err("Localização do sistema só disponível no Windows.".into())
 }
 
-fn client() -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
-        .user_agent(USER_AGENT)
-        .timeout(Duration::from_secs(20))
-        .build()
-        .map_err(|e| e.to_string())
-}
-
-async fn get_json(url: reqwest::Url) -> Result<Value, String> {
-    client()?
-        .get(url)
-        .send()
-        .await
-        .and_then(|r| r.error_for_status())
-        .map_err(|e| e.to_string())?
+async fn get_json(source: &str, url: reqwest::Url) -> Result<Value, String> {
+    let client = net::client(20);
+    net::send(source, || client.get(url.clone()))
+        .await?
         .json()
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|e| net::friendly(source, &e))
 }
 
 /// Nome da cidade a partir das coordenadas (Nominatim / OpenStreetMap).
@@ -80,26 +68,26 @@ async fn place_name(lat: f64, lon: f64) -> Result<String, String> {
         ],
     )
     .map_err(|e| e.to_string())?;
-    let body = get_json(url).await?;
+    let body = get_json("o serviço de mapas (OpenStreetMap)", url).await?;
     let addr = &body["address"];
     ["city", "town", "village", "municipality"]
         .iter()
         .find_map(|k| addr[k].as_str())
         .or_else(|| body["name"].as_str())
         .map(str::to_string)
-        .ok_or_else(|| "sem nome para o local".into())
+        .ok_or_else(|| "O local não tem nome no mapa.".into())
 }
 
 async fn ip_location() -> Result<Location, String> {
     let url = reqwest::Url::parse("https://ipwho.is/?fields=success,city,latitude,longitude")
         .map_err(|e| e.to_string())?;
-    let body = get_json(url).await.map_err(|e| format!("falha ao localizar pelo IP: {e}"))?;
+    let body = get_json("o serviço de localização por IP", url).await?;
     match (body["success"].as_bool(), body["latitude"].as_f64(), body["longitude"].as_f64()) {
         (Some(true), Some(lat), Some(lon)) => Ok(Location {
             name: body["city"].as_str().unwrap_or("Minha localização").to_string(),
             lat,
             lon,
         }),
-        _ => Err("não foi possível localizar pelo IP".into()),
+        _ => Err("Não foi possível descobrir a localização pela internet. Escolha a cidade nas Configurações.".into()),
     }
 }

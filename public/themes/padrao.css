@@ -1,16 +1,20 @@
-/* Tema padrão: cartão escuro translúcido. Copie este arquivo para criar outro tema
-   e troque "theme" no config.json pelo nome do arquivo (sem .css). */
+/* Tema padrão "Pampa": noite translúcida, títulos em ocre (terra), gráficos em azul-céu,
+   cantos generosos e Bricolage Grotesque nos números. Copie este arquivo para criar outro
+   tema e troque "theme" no config.json pelo nome do arquivo (sem .css).
+   As cores de alerta (--warn, --danger) seguem a escala da Defesa Civil RS. */
 :root {
-  --bg: rgba(20, 24, 32, 0.72);
-  --fg: #f2f4f8;
-  --muted: rgba(242, 244, 248, 0.6);
-  --accent: #6cb6ff;
-  --radius: 14px;
-  --pad: 14px;
-  --font: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-  --temp-size: 44px;
-  --warn: #ffb347;
-  --danger: #ff6b6b;
+  --bg: rgba(30, 42, 56, 0.82);        /* noite */
+  --fg: #f3eedf;                       /* palha */
+  --muted: rgba(243, 238, 223, 0.62);
+  --accent: #e0a75e;                   /* terra (títulos, pino do radar) */
+  --chart: #8cc3e3;                    /* céu (linhas dos gráficos) */
+  --radius: 20px;
+  --pad: 15px;
+  --font: "Inter Variable", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", "Segoe UI", sans-serif;
+  --temp-size: 46px;
+  --warn: #e67819;
+  --danger: #e20228;
 }
 
 html,
@@ -39,20 +43,23 @@ body {
 
 .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .big { justify-content: flex-start; }
-.place { font-weight: 600; color: var(--accent); }
-.temp { font-size: var(--temp-size); font-weight: 300; line-height: 1; }
+.place { font-family: var(--font-display); font-weight: 600; font-size: 15px; color: var(--accent); }
+.temp { font-family: var(--font-display); font-size: var(--temp-size); font-weight: 600; letter-spacing: -0.03em; line-height: 1; }
 .icon { font-size: 22px; }
 .big .icon { font-size: 34px; }
 .label { margin: 0; }
 .muted { color: var(--muted); }
 .small { font-size: 11px; }
-.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+/* Inter é mais alta que Segoe UI: linhas da previsão mais compactas para caber em 220 px. */
+.widget-forecast .list li { line-height: 1.25; }
+.widget-forecast .icon { font-size: 19px; }
 .day { width: 40px; text-transform: capitalize; }
-.minmax { min-width: 64px; text-align: right; }
+.minmax { min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Widget do rio */
 .widget-river .temp { font-size: calc(var(--temp-size) * 0.8); }
-.widget-river .temp small { font-size: 0.45em; }
+.widget-river .temp small { font-size: 0.45em; font-weight: 400; }
 .temp.warn, .badge.warn { color: var(--warn); }
 .temp.danger, .badge.danger { color: var(--danger); }
-.badge { font-weight: 600; font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.badge { font-weight: 600; font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; background: rgba(0, 0, 0, 0.25); }

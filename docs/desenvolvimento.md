@@ -55,7 +55,7 @@ Cada widget e a janela principal aparecem como páginas separadas. Não deixe es
 
 ## Ícone
 
-O ícone fonte é `app-icon.png` (1024×1024). Para regenerar os ícones:
+O ícone fonte é `app-icon.png` (1024×1024), da identidade "Pampa": céu, sol de terra no horizonte, campo e o rio. Para regenerar os ícones:
 
 ```powershell
 npx tauri icon app-icon.png

@@ -290,11 +290,12 @@ export function createStationTab(root) {
           ${renderRain(data.rain)}
         </section>
         <p class="muted small">
-          Sem estação da Defesa Civil RS por perto (${esc(data.dc_error)}), então são usadas as observações
+          Sem dados da Defesa Civil RS por aqui (${esc(data.dc_error)}). Por isso aparecem as observações
           do aeroporto mais próximo que está reportando (METAR, via aviationweather.gov) e a chuva da ANA.
         </p>`;
     } catch (e) {
-      body.innerHTML = `<p class="error">⚠️ ${esc(String(e))}</p>`;
+      console.error(e);
+      body.innerHTML = `<p class="error">⚠️ Não foi possível carregar a estação. Tente de novo em alguns minutos com o botão Atualizar.</p>`;
     } finally {
       loading = false;
       refreshBtn.disabled = false;

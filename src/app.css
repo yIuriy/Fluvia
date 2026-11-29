@@ -55,7 +55,7 @@
 .dash .card {
   background: var(--s-card);
   border: 1px solid var(--s-border);
-  border-radius: 12px;
+  border-radius: 18px;
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -97,7 +97,7 @@
   padding: 3px 10px;
   cursor: pointer;
 }
-.periods button[aria-pressed="true"] { background: var(--s-accent); border-color: var(--s-accent); color: #fff; }
+.periods button[aria-pressed="true"] { background: var(--s-accent); border-color: var(--s-accent); color: var(--s-on-accent); }
 .periods button:disabled { opacity: 0.6; cursor: default; }
 
 /* ---------- Aba Estação ---------- */
@@ -111,7 +111,7 @@
 .station .card {
   background: var(--s-card);
   border: 1px solid var(--s-border);
-  border-radius: 12px;
+  border-radius: 18px;
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -145,7 +145,7 @@
 .chart .mark { stroke-width: 1; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
 .chart .mark.warn { stroke: #e08a00; }
 .chart .mark.danger { stroke: #e53935; }
-.s1 { --c: var(--s-accent); }
+.s1 { --c: var(--s-chart); }
 .s2 { --c: #e08a00; }
 .s3 { --c: #e53935; }
 .s4 { --c: #26a69a; }
@@ -199,3 +199,12 @@
 .dash .temp.warn, .dash .badge.warn { color: var(--warn); }
 .dash .temp.danger, .dash .badge.danger { color: var(--danger); }
 .dash .badge { font-weight: 600; font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+
+/* Identidade Pampa: Bricolage Grotesque em títulos, abas e números grandes. */
+.tabs button,
+.station h2,
+.dash .place,
+.dash .temp,
+.tile strong { font-family: var(--s-display); }
+.dash .temp { font-weight: 600; letter-spacing: -0.03em; }
+.tile strong { font-weight: 600; letter-spacing: -0.01em; }

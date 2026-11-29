@@ -1,22 +1,29 @@
-/* Estilo da janela de configurações (opaca, segue o tema claro/escuro do Windows). */
+/* Janela principal, identidade "Pampa" (opaca, segue o tema claro/escuro do Windows).
+   Terra (ocre) para destaque e controles, céu para gráficos, palha/noite como fundos. */
 :root.settings-page {
   color-scheme: light dark;
-  --s-bg: #f4f5f7;
-  --s-card: #ffffff;
-  --s-fg: #1b1f27;
-  --s-muted: #5f6672;
-  --s-border: #d9dce1;
-  --s-accent: #0a62c9;
-  --s-error: #c62828;
+  --s-bg: #f5f0e2;          /* palha */
+  --s-card: #fffdf7;
+  --s-fg: #1e2a38;          /* noite */
+  --s-muted: #6b6a5e;
+  --s-border: #e2d9c2;
+  --s-accent: #9a5f1f;      /* terra escura */
+  --s-on-accent: #fffdf7;
+  --s-chart: #2f6f9a;       /* azul do rio */
+  --s-error: #b3261e;
+  --s-font: "Inter Variable", "Inter", "Segoe UI", system-ui, sans-serif;
+  --s-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", "Segoe UI", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root.settings-page {
-    --s-bg: #16191f;
-    --s-card: #1f232b;
-    --s-fg: #eef0f4;
-    --s-muted: #9aa1ad;
-    --s-border: #343a45;
-    --s-accent: #6cb6ff;
+    --s-bg: #16202b;
+    --s-card: #1e2a38;      /* noite */
+    --s-fg: #f3eedf;        /* palha */
+    --s-muted: #a9a595;
+    --s-border: #33414f;
+    --s-accent: #e0a75e;    /* terra */
+    --s-on-accent: #1e2a38;
+    --s-chart: #8cc3e3;     /* céu */
     --s-error: #ff8a80;
   }
 }
@@ -29,7 +36,7 @@
   overflow: auto;
   background: var(--s-bg);
   color: var(--s-fg);
-  font: 14px "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  font: 14px var(--s-font);
   user-select: text;
 }
 
@@ -42,11 +49,11 @@
   gap: 14px;
 }
 .settings h1 { font-size: 20px; margin: 4px 0; }
-.settings h2 { font-size: 15px; margin: 0 0 8px; }
+.settings h2 { font-family: var(--s-display); font-size: 16px; font-weight: 600; margin: 0 0 8px; }
 .settings section {
   background: var(--s-card);
   border: 1px solid var(--s-border);
-  border-radius: 10px;
+  border-radius: 16px;
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -78,7 +85,7 @@
 .settings button { cursor: pointer; }
 .settings button:hover:not(:disabled) { border-color: var(--s-accent); }
 .settings button:disabled { opacity: 0.5; cursor: default; }
-.settings button.primary { background: var(--s-accent); border-color: var(--s-accent); color: #fff; }
+.settings button.primary { background: var(--s-accent); border-color: var(--s-accent); color: var(--s-on-accent); font-weight: 600; }
 .settings button.link { background: none; border: none; color: var(--s-accent); padding: 6px 4px; }
 
 .settings .results { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
@@ -88,7 +95,7 @@
 
 .settings .widgets { display: flex; flex-direction: column; gap: 6px; }
 .settings .widget-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.settings .widget-row strong { width: 130px; font-weight: 500; }
+.settings .widget-row strong { width: 165px; font-weight: 500; }
 .settings .widget-row input.short { width: 52px; }
 
 .settings footer {
