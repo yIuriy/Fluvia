@@ -36,7 +36,7 @@ O AppClima é um app [Tauri v2](https://tauri.app): um processo Rust cuida da ba
 
 ### Atualização
 
-Um laço assíncrono atualiza clima, rio e radar a cada `refresh_minutes`, guarda o resultado em memória e emite eventos para as janelas. A cada 6 h também detecta a localização. A aba Estação não entra no laço: busca os dados só quando é aberta, e os aeroportos e estações escolhidos ficam em cache por local.
+Um laço assíncrono atualiza clima, rio e radar a cada `refresh_minutes`, guarda o resultado em memória e emite eventos para as janelas. A cada 6 h também detecta a localização. A aba Estação busca os dados só quando é aberta. O widget de estação entra no laço (últimas 24 h) apenas se estiver ativo. Os aeroportos e estações escolhidos ficam em cache por local.
 
 ## Frontend (`src/`)
 

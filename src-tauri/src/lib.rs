@@ -41,6 +41,8 @@ struct AppState {
     rain_station: Mutex<Option<(Location, river::Station)>>,
     /// Lista de estações da Defesa Civil RS (~300 KB): reaproveitada por 5 min.
     dc_stations: Mutex<Option<(Instant, Vec<Value>)>>,
+    /// Último resultado do widget de estação (24 h).
+    station: Mutex<Option<Value>>,
 }
 
 /// Argumentos do WebView2, iguais em TODAS as janelas (o WebView2 recusa janelas com
@@ -117,16 +119,25 @@ async fn set_river_hours(app: AppHandle, hours: u64) -> Result<(), String> {
 
 /// Aba "Estação". Prioridade: estação da Defesa Civil RS a até 80 km (completa e próxima).
 /// Sem ela (fora do RS ou sem dados): METAR do aeroporto mais próximo + chuva da ANA.
-/// Buscado só quando a aba pede (não entra na atualização periódica).
+/// A aba busca sob demanda; o widget de estação entra na atualização periódica (24 h).
 #[tauri::command]
 async fn station_data(app: AppHandle, hours: u64) -> Value {
+    fetch_station(&app, hours).await
+}
+
+#[tauri::command]
+fn get_station(state: tauri::State<AppState>) -> Option<Value> {
+    state.station.lock().unwrap().clone()
+}
+
+async fn fetch_station(app: &AppHandle, hours: u64) -> Value {
     let hours = hours.clamp(1, 168);
     let loc = app.state::<AppState>().config.lock().unwrap().location.clone();
-    let dc_error = match dc_part(&app, &loc, hours).await {
+    let dc_error = match dc_part(app, &loc, hours).await {
         Ok(dc) => return json!({ "location": loc, "hours": hours, "source": "defesacivil", "dc": dc }),
         Err(e) => e,
     };
-    let (metar, rain) = tokio::join!(metar_part(&app, &loc, hours), rain_part(&app, &loc, hours));
+    let (metar, rain) = tokio::join!(metar_part(app, &loc, hours), rain_part(app, &loc, hours));
     json!({
         "location": loc,
         "hours": hours,
@@ -332,6 +343,25 @@ async fn refresh_all(app: &AppHandle) {
     if let Err(e) = refresh_radar(app).await {
         eprintln!("radar: {e}");
     }
+    refresh_station(app).await;
+}
+
+/// Widget de estação: só busca se ele estiver ativo (evita requisições à toa).
+async fn refresh_station(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let wanted = state
+        .config
+        .lock()
+        .unwrap()
+        .widgets
+        .iter()
+        .any(|w| w.kind == "station" && w.enabled);
+    if !wanted {
+        return;
+    }
+    let data = fetch_station(app, 24).await;
+    *state.station.lock().unwrap() = Some(data.clone());
+    let _ = app.emit("station-updated", data);
 }
 
 fn save_and_announce(app: &AppHandle) {
@@ -577,6 +607,7 @@ pub fn run() {
             set_river_hours,
             disable_widget,
             station_data,
+            get_station,
             show_main
         ])
         .setup(|app| {
@@ -593,6 +624,7 @@ pub fn run() {
                 metar_station: Mutex::new(None),
                 rain_station: Mutex::new(None),
                 dc_stations: Mutex::new(None),
+                station: Mutex::new(None),
             });
             apply_widgets(&handle);
             if first_run {

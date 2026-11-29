@@ -6,7 +6,7 @@ Widgets leves de clima, nível de rio e radar para a área de trabalho do Window
 
 ## Recursos
 
-- **Widgets** transparentes presos à área de trabalho: temperatura agora, previsão, nível do rio e radar. Arraste para onde quiser; o × remove.
+- **Widgets** transparentes presos à área de trabalho: temperatura agora, previsão, nível do rio, estação meteorológica e radar. Arraste para onde quiser; o × remove.
 - **Painel** com tudo maior: gráfico do rio de 24 h a 30 dias e radar animado das últimas 2 h.
 - **Estação**: dados da estação meteorológica automática mais próxima (temperatura, umidade, pressão, vento, chuva) com gráficos.
 - **Automático**: detecta sua localização e escolhe a estação de nível de rio mais próxima que esteja transmitindo.

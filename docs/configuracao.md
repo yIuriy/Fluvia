@@ -24,6 +24,7 @@ Tudo fica em `%APPDATA%\com.appclima.desktop\` (menu da bandeja › **Abrir past
     { "id": "temp", "kind": "temperature", "enabled": true, "x": 40, "y": 40, "width": 240, "height": 150, "always_on_top": false },
     { "id": "forecast", "kind": "forecast", "enabled": true, "x": 40, "y": 210, "width": 240, "height": 220, "always_on_top": false, "days": 5 },
     { "id": "river", "kind": "river", "enabled": true, "x": 40, "y": 450, "width": 240, "height": 170, "always_on_top": false },
+    { "id": "station", "kind": "station", "enabled": false, "x": 300, "y": 290, "width": 260, "height": 210, "always_on_top": false },
     { "id": "radar", "kind": "radar", "enabled": false, "x": 300, "y": 40, "width": 280, "height": 230, "always_on_top": false }
   ]
 }
@@ -77,6 +78,6 @@ Crie `custom.css` na pasta de configuração. Ele é aplicado por cima do tema e
 
 ## Widget novo
 
-1. Em `src/widgets.js`, adicione uma função em `renderers` que recebe `{ weather, river, radar, config, widget }` e devolve HTML.
+1. Em `src/widgets.js`, adicione uma função em `renderers` que recebe `{ weather, river, radar, station, config, widget }` e devolve HTML.
 2. Adicione um item em `widgets` no `config.json` com `kind` igual ao nome da função.
 3. Para aparecer nas configurações, inclua o nome em `KIND_NAMES` em `src/settings.js`.

@@ -199,8 +199,3 @@
 .dash .temp.warn, .dash .badge.warn { color: var(--warn); }
 .dash .temp.danger, .dash .badge.danger { color: var(--danger); }
 .dash .badge { font-weight: 600; font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
-.dash .spark { width: 100%; height: 90px; flex: none; overflow: visible; }
-.dash .spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.dash .spark .mark { stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
-.dash .spark .mark.warn { stroke: var(--warn); }
-.dash .spark .mark.danger { stroke: var(--danger); }

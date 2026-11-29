@@ -56,8 +56,3 @@ body {
 .temp.warn, .badge.warn { color: var(--warn); }
 .temp.danger, .badge.danger { color: var(--danger); }
 .badge { font-weight: 600; font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
-.spark { width: 100%; height: 36px; flex: none; overflow: visible; }
-.spark polyline { fill: none; stroke: var(--accent); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
-.spark .mark { stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
-.spark .mark.warn { stroke: var(--warn); }
-.spark .mark.danger { stroke: var(--danger); }

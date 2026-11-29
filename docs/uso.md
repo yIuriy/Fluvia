@@ -30,7 +30,10 @@ Tipos:
 | Temperatura agora | Temperatura, condição, sensação térmica, umidade e vento |
 | Previsão | Máxima, mínima e chance de chuva dos próximos dias (1 a 7) |
 | Nível do rio | Nível atual, tendência das últimas 6 h, gráfico e selo de alerta/inundação |
+| Estação meteorológica | Temperatura medida na estação mais próxima, sensação, umidade, vento, pressão, chuva em 24 h e gráfico de 24 h (vem desligado) |
 | Radar | Última imagem de radar num raio de ~150 km (vem desligado) |
+
+Nos mini-gráficos dos widgets (rio e estação), passe o mouse para ver a hora e o valor exato.
 
 ## Janela principal
 

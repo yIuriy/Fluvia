@@ -120,6 +120,16 @@ impl Default for Config {
                     ..Default::default()
                 },
                 WidgetCfg {
+                    id: "station".into(),
+                    kind: "station".into(),
+                    enabled: false,
+                    x: 300.0,
+                    y: 290.0,
+                    width: 260.0,
+                    height: 210.0,
+                    ..Default::default()
+                },
+                WidgetCfg {
                     id: "radar".into(),
                     kind: "radar".into(),
                     enabled: false,

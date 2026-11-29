@@ -16,9 +16,13 @@ if (win.label === "main") {
 // Cada widget é uma janela com label "widget-<id>"; o id liga a janela ao config.json.
 async function startWidget() {
   const { renderers } = await import("./widgets.js");
+  const { enableChartHover } = await import("./chart.js");
   const widgetId = win.label.replace(/^widget-/, "");
   const root = document.getElementById("app");
-  const data = { config: null, weather: null, river: null, radar: null };
+  const data = { config: null, weather: null, river: null, radar: null, station: null };
+  document.body.classList.add("widget-window");
+  // Passar o mouse no mini-gráfico mostra hora e valor exatos.
+  enableChartHover(document.body);
 
   async function applyConfig() {
     data.config = await invoke("get_config");
@@ -60,7 +64,13 @@ async function startWidget() {
   data.weather = await invoke("get_weather");
   data.river = await invoke("get_river");
   data.radar = await invoke("get_radar");
+  data.station = await invoke("get_station");
   render();
+
+  await listen("station-updated", (e) => {
+    data.station = e.payload;
+    render();
+  });
 
   await listen("radar-updated", (e) => {
     data.radar = e.payload;

@@ -193,6 +193,96 @@ renderers.radar = ({ radar, config, widget }) => {
     </div>`;
 };
 
+// ---------- Estação meteorológica ----------
+// Mesmos dados da aba Estação (últimas 24 h): Defesa Civil RS ou, fora dela, METAR do aeroporto.
+
+const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const val = (o) => num(o?.value);
+const COMPASS = ["N", "NE", "L", "SE", "S", "SO", "O", "NO"];
+const fmt = (v, d = 0) =>
+  v == null ? "–" : v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const hhmm = (ms) => new Date(ms).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const windText = (kmh, dir) =>
+  kmh == null ? "–" : kmh < 1 ? "calmo" : `${dir != null ? COMPASS[Math.round(dir / 45) % 8] + " " : ""}${fmt(kmh)} km/h`;
+const arrow = (t, eps) => (num(t) == null || Math.abs(t) < eps ? "→" : t > 0 ? "↑" : "↓");
+
+/** Umidade relativa (%) pela temperatura e ponto de orvalho (fórmula de Magnus). */
+function humidity(t, td) {
+  if (num(t) == null || num(td) == null) return null;
+  const e = (x) => Math.exp((17.625 * x) / (243.04 + x));
+  return Math.min(100, (100 * e(td)) / e(t));
+}
+
+function stationLayout({ name, temp, tempTrend, rows, points, footer }) {
+  const chart = points.length
+    ? lineChart([{ points, cls: "s1" }], {
+        unit: "°",
+        tipUnit: " °C",
+        tipDecimals: 1,
+        height: 40,
+        width: 232,
+        compact: true,
+      })
+    : "";
+  return `
+    <header class="row">
+      <span class="place">${esc(name)}</span>
+      <span class="muted small">Estação</span>
+    </header>
+    <div class="row big">
+      <span class="temp">${fmt(temp, 1)}°</span>
+      <span class="muted small">${tempTrend}</span>
+    </div>
+    <div class="station-grid small">${rows.map(([label, value]) => `<span>${label} ${value}</span>`).join("")}</div>
+    ${chart}
+    <footer class="row small muted">${footer}</footer>`;
+}
+
+renderers.station = ({ station }) => {
+  if (!station) return `<header class="place">Estação</header>${loading}`;
+
+  if (station.source === "defesacivil") {
+    const s = station.dc.station;
+    const d = s.data ?? {};
+    const has = s.filter?.relacao ?? {};
+    const points = station.dc.items
+      .filter((it) => num(it.temp_media) != null)
+      .map((it) => [new Date(it.ts).getTime(), it.temp_media]);
+    const rows = [];
+    if (has.tem_umidade) rows.push(["💧", `${fmt(val(d.umidade?.atual))}%`]);
+    if (has.tem_vento) rows.push(["💨", windText(val(d.vento?.velocidade_media), val(d.vento?.direcao))]);
+    if (has.tem_pressao_atmosferica) rows.push(["⏱", `${fmt(val(d.pressaoatmos?.atual))} hPa`]);
+    if (has.tem_chuva_acumulada) rows.push(["🌧", `${fmt(val(d.chuva?.acumulado?.h024), 1)} mm/24 h`]);
+    return stationLayout({
+      name: s.name?.general ?? s.codigo,
+      temp: val(d.temperatura?.atual),
+      tempTrend: `${arrow(val(d.temperatura?.tendencia), 0.05)} sensação ${fmt(val(d.senstermica?.atual), 1)}°`,
+      rows,
+      points,
+      footer: `<span>Defesa Civil RS · ${fmt(s.distance_km)} km</span><span>${hhmm(new Date(s.timestamp).getTime())}</span>`,
+    });
+  }
+
+  const m = station.metar;
+  if (!m || m.error) {
+    return `<header class="place">Estação</header><p class="muted small">⚠️ ${esc(m?.error ?? "sem dados")}</p>`;
+  }
+  const last = m.obs.at(-1);
+  const kmh = (kt) => (num(kt) == null ? null : kt * 1.852);
+  return stationLayout({
+    name: m.station.name,
+    temp: num(last.temp),
+    tempTrend: `orvalho ${fmt(num(last.dewp))}°`,
+    rows: [
+      ["💧", `${fmt(humidity(last.temp, last.dewp))}%`],
+      ["💨", windText(kmh(last.wspd), num(last.wdir))],
+      ["⏱", `${fmt(num(last.altim))} hPa`],
+    ],
+    points: m.obs.filter((o) => num(o.temp) != null).map((o) => [o.t * 1000, o.temp]),
+    footer: `<span>Aeroporto ${esc(m.station.id)} · ${fmt(m.station.distance_km)} km</span><span>${hhmm(last.t * 1000)}</span>`,
+  });
+};
+
 /** Variação nas últimas 6 h: seta, texto e quantos cm. */
 function trend(readings) {
   const [lastTime, last] = readings.at(-1);
@@ -205,47 +295,28 @@ function trend(readings) {
 }
 
 /** Gráfico de linha das últimas 48 h, com as cotas de alerta e inundação tracejadas. */
+function riverPoints(readings, cfg) {
+  return {
+    points: readings.map(([t, v]) => [new Date(t).getTime(), v / 100]),
+    marks: [
+      { value: cfg.alert_cm != null ? cfg.alert_cm / 100 : null, cls: "warn" },
+      { value: cfg.flood_cm != null ? cfg.flood_cm / 100 : null, cls: "danger" },
+    ],
+  };
+}
+
+/** Gráfico com eixos (painel). */
 function riverChart(readings, cfg) {
-  const points = readings.map(([t, v]) => [new Date(t).getTime(), v / 100]);
+  const { points, marks } = riverPoints(readings, cfg);
   const values = points.map(([, v]) => v);
   const [min, max] = [Math.min(...values), Math.max(...values)];
-  const marks = [
-    { value: cfg.alert_cm != null ? cfg.alert_cm / 100 : null, cls: "warn" },
-    { value: cfg.flood_cm != null ? cfg.flood_cm / 100 : null, cls: "danger" },
-  ];
   return `
     ${lineChart([{ points, cls: "s1" }], { unit: " m", decimals: 2, marks, height: 170, width: 360 })}
     <p class="small muted">No período: mínima ${min.toFixed(2)} m · máxima ${max.toFixed(2)} m · variação ${((max - min) * 100).toFixed(0)} cm</p>`;
 }
 
+/** Gráfico compacto, sem eixos (widget); o tooltip mostra hora e valor. */
 function sparkline(readings, cfg) {
-  const W = 200;
-  const H = 36;
-  const values = readings.map(([, v]) => v);
-  let min = Math.min(...values);
-  let max = Math.max(...values);
-  const span = Math.max(max - min, 10);
-  // As cotas só entram na escala se estiverem perto do nível atual; senão achatariam a linha.
-  const marks = [
-    [cfg.alert_cm, "warn"],
-    [cfg.flood_cm, "danger"],
-  ].filter(([v]) => v != null && v > min - span && v < max + span);
-  for (const [v] of marks) {
-    min = Math.min(min, v);
-    max = Math.max(max, v);
-  }
-  const range = Math.max(max - min, 10);
-  const t0 = new Date(readings[0][0]).getTime();
-  const t1 = Math.max(new Date(readings.at(-1)[0]).getTime(), t0 + 1);
-  const x = (t) => ((new Date(t).getTime() - t0) / (t1 - t0)) * W;
-  const y = (v) => H - 2 - ((v - min) / range) * (H - 4);
-  const points = readings.map(([t, v]) => `${x(t).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-  const lines = marks
-    .map(([v, cls]) => `<line class="mark ${cls}" x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" />`)
-    .join("");
-  return `
-    <svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-      ${lines}
-      <polyline points="${points}" />
-    </svg>`;
+  const { points, marks } = riverPoints(readings, cfg);
+  return lineChart([{ points, cls: "s1" }], { unit: " m", decimals: 2, marks, height: 40, width: 212, compact: true });
 }

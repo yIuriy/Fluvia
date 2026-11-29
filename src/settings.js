@@ -10,6 +10,7 @@ const KIND_NAMES = {
   temperature: "Temperatura agora",
   forecast: "Previsão",
   river: "Nível do rio",
+  station: "Estação meteorológica",
   radar: "Radar",
 };
 

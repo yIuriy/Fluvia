@@ -1,6 +1,7 @@
 // Gráficos SVG simples com eixos, sem biblioteca. Usados no painel e na aba Estação.
 
-const PAD = { left: 46, right: 10, top: 10, bottom: 22 };
+const FULL_PAD = { left: 46, right: 10, top: 10, bottom: 22 };
+const COMPACT_PAD = { left: 4, right: 4, top: 5, bottom: 5 };
 
 const fmtNum = (v, decimals) =>
   v.toLocaleString("pt-BR", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
@@ -30,7 +31,8 @@ function segments(points) {
  * opções: max (teto do eixo), height, width (largura do desenho; use perto da largura real para o texto não encolher),
  * unit (sufixo dos rótulos), decimals, bars (colunas a partir de zero),
  * marks: [{ value, cls }] linhas tracejadas (ex.: cotas de alerta),
- * tipUnit (sufixo no tooltip; padrão = unit), tipDecimals (casas no tooltip; padrão = decimals).
+ * tipUnit (sufixo no tooltip; padrão = unit), tipDecimals (casas no tooltip; padrão = decimals),
+ * compact (sem eixos nem grade: para os widgets pequenos; o tooltip continua funcionando).
  */
 export function lineChart(
   series,
@@ -44,9 +46,11 @@ export function lineChart(
     max = Infinity,
     tipUnit = unit,
     tipDecimals = decimals,
+    compact = false,
   } = {},
 ) {
   const W = width;
+  const PAD = compact ? COMPACT_PAD : FULL_PAD;
   const points = series.flatMap((s) => s.points).filter(([, v]) => v != null && Number.isFinite(v));
   if (!points.length) return `<p class="muted small">Sem dados no período.</p>`;
 
@@ -77,19 +81,21 @@ export function lineChart(
   const y = (v) => PAD.top + ((hi - v) / (hi - lo)) * ih;
 
   let svg = "";
-  // Grade e rótulos do eixo Y (3 linhas).
-  for (let i = 0; i <= 2; i++) {
-    const v = lo + ((hi - lo) * i) / 2;
-    const yy = y(v).toFixed(1);
-    svg += `<line class="grid" x1="${PAD.left}" x2="${W - PAD.right}" y1="${yy}" y2="${yy}"/>`;
-    svg += `<text x="${PAD.left - 6}" y="${yy}" text-anchor="end" dominant-baseline="middle">${fmtNum(v, decimals)}${unit}</text>`;
-  }
-  // Rótulos do eixo X (5 marcas).
-  const spanH = (t1 - t0) / 3.6e6;
-  for (let i = 0; i <= 4; i++) {
-    const t = t0 + ((t1 - t0) * i) / 4;
-    const anchor = i === 0 ? "start" : i === 4 ? "end" : "middle";
-    svg += `<text x="${x(t).toFixed(1)}" y="${H - 6}" text-anchor="${anchor}">${fmtTick(t, spanH)}</text>`;
+  if (!compact) {
+    // Grade e rótulos do eixo Y (3 linhas).
+    for (let i = 0; i <= 2; i++) {
+      const v = lo + ((hi - lo) * i) / 2;
+      const yy = y(v).toFixed(1);
+      svg += `<line class="grid" x1="${PAD.left}" x2="${W - PAD.right}" y1="${yy}" y2="${yy}"/>`;
+      svg += `<text x="${PAD.left - 6}" y="${yy}" text-anchor="end" dominant-baseline="middle">${fmtNum(v, decimals)}${unit}</text>`;
+    }
+    // Rótulos do eixo X (5 marcas).
+    const spanH = (t1 - t0) / 3.6e6;
+    for (let i = 0; i <= 4; i++) {
+      const t = t0 + ((t1 - t0) * i) / 4;
+      const anchor = i === 0 ? "start" : i === 4 ? "end" : "middle";
+      svg += `<text x="${x(t).toFixed(1)}" y="${H - 6}" text-anchor="${anchor}">${fmtTick(t, spanH)}</text>`;
+    }
   }
   for (const m of shownMarks) {
     const yy = y(m.value).toFixed(1);
@@ -130,7 +136,7 @@ export function lineChart(
         .map(([t, v]) => [x(t), bars ? y(Math.max(v, 0)) : y(v), t, v]),
     })),
   });
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" data-chart="${id}">${svg}</svg>`;
+  return `<svg class="chart${compact ? " compact" : ""}" viewBox="0 0 ${W} ${H}" role="img" data-chart="${id}">${svg}</svg>`;
 }
 
 // ---------- Tooltip ----------
