@@ -3,6 +3,7 @@ name = "appclima"
 version = "0.1.0"
 description = "Widgets de clima e nível de rio para o desktop"
 edition = "2021"
+license = "MIT"
 
 [lib]
 name = "appclima_lib"

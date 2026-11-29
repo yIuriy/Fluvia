@@ -46,3 +46,7 @@ Pré-requisitos e detalhes em [docs/desenvolvimento.md](docs/desenvolvimento.md)
 ## Tecnologia
 
 [Tauri v2](https://tauri.app) (Rust) com frontend em HTML, CSS e JavaScript puro (Vite), sem framework de interface nem biblioteca de gráficos ou mapas.
+
+## Licença
+
+[MIT](LICENSE). Os dados exibidos pertencem às suas fontes (veja [fontes de dados](docs/fontes-de-dados.md)).
