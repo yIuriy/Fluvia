@@ -18,6 +18,12 @@
 }
 body:hover .widget-close { opacity: 0.85; }
 
+/* Títulos numa linha só: o principal encolhe pouco, o secundário (ex.: nome da estação)
+   é cortado com reticências primeiro. O texto completo fica no title (passar o mouse). */
+.widget-window header.row > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.widget-window header.row > .place { flex: 0 1 auto; }
+.widget-window header.row > .muted { flex: 0 1000 auto; text-align: right; }
+
 /* O cartão tem a altura do conteúdo; a janela é ajustada a ele (fit_widget). */
 .widget-window #app.widget { height: auto; }
 

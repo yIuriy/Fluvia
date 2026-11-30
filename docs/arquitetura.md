@@ -1,6 +1,6 @@
 # Arquitetura
 
-O AppClima é um app [Tauri v2](https://tauri.app): um processo Rust cuida da bandeja, das janelas, das requisições e do `config.json`, e cada janela é um WebView2 com HTML/CSS/JS.
+O Fluvia é um app [Tauri v2](https://tauri.app): um processo Rust cuida da bandeja, das janelas, das requisições e do `config.json`, e cada janela é um WebView2 com HTML/CSS/JS.
 
 ```
 ┌────────────────────────── processo Rust (src-tauri) ──────────────────────────┐

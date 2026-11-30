@@ -62,7 +62,7 @@ pub async fn send(
 /// Cliente com timeout e o User-Agent do app.
 pub fn client(timeout_secs: u64) -> reqwest::Client {
     reqwest::Client::builder()
-        .user_agent("AppClima/0.1 (widget de clima para desktop)")
+        .user_agent("Fluvia/0.2 (widget de clima para desktop)")
         .timeout(Duration::from_secs(timeout_secs))
         .build()
         .unwrap_or_default()

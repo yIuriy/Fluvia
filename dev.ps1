@@ -1,4 +1,4 @@
-# Roda o AppClima em modo desenvolvimento.
+# Roda o Fluvia em modo desenvolvimento.
 # Garante o cargo no PATH mesmo em terminais abertos antes da instalação do Rust.
 $cargo = Join-Path $env:USERPROFILE ".cargo\bin"
 if (-not (Get-Command cargo -ErrorAction SilentlyContinue) -and (Test-Path $cargo)) {

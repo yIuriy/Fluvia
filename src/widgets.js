@@ -55,7 +55,7 @@ export const renderers = {
     const hora = c.time ? c.time.slice(11, 16) : "";
     return `
       <header class="row">
-        <span class="place">${esc(config.location.name)}</span>
+        <span class="place" title="${esc(config.location.name)}">${esc(config.location.name)}</span>
         <span class="muted small">${hora}</span>
       </header>
       <div class="row big">
@@ -94,12 +94,12 @@ export const renderers = {
     if (!cfg) {
       return `
         <header class="place">Nível do rio</header>
-        <p class="muted small">Escolha uma estação em Configurações (ícone do AppClima na bandeja).</p>`;
+        <p class="muted small">Escolha uma estação em Configurações (ícone do Fluvia na bandeja).</p>`;
     }
     const header = `
       <header class="row">
-        <span class="place">${esc(cfg.river || cfg.name)}</span>
-        <span class="muted small">${esc(cfg.river ? cfg.name : "")}</span>
+        <span class="place" title="${esc(cfg.river || cfg.name)}">${esc(cfg.river || cfg.name)}</span>
+        <span class="muted small" title="${esc(cfg.river ? cfg.name : "")}">${esc(cfg.river ? cfg.name : "")}</span>
       </header>`;
     if (!river || river.code !== cfg.code) return header + loading;
     if (river.error) return header + errorBox(river.error);
@@ -230,7 +230,7 @@ function stationLayout({ name, temp, tempTrend, rows, points, footer }) {
     : "";
   return `
     <header class="row">
-      <span class="place">${esc(name)}</span>
+      <span class="place" title="${esc(name)}">${esc(name)}</span>
       <span class="muted small">Estação</span>
     </header>
     <div class="row big">

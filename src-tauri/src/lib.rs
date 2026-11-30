@@ -502,7 +502,7 @@ fn open_widget(app: &AppHandle, w: &WidgetCfg) -> tauri::Result<()> {
         return Ok(());
     }
     let win = WebviewWindowBuilder::new(app, &label, WebviewUrl::App("index.html".into()))
-        .title(format!("AppClima - {}", w.id))
+        .title(format!("Fluvia - {}", w.id))
         .inner_size(w.width, w.height)
         .position(w.x, w.y)
         .decorations(false)
@@ -582,7 +582,7 @@ fn open_main(app: &AppHandle, tab: &str) {
         return;
     }
     let result = WebviewWindowBuilder::new(app, MAIN_LABEL, WebviewUrl::App("index.html".into()))
-        .title("AppClima")
+        .title("Fluvia")
         .initialization_script(&format!("window.__APPCLIMA_TAB = \"{tab}\";"))
         .inner_size(760.0, 760.0)
         .min_inner_size(460.0, 420.0)
@@ -683,7 +683,7 @@ pub fn run() {
                 open_main(&handle, "config");
             }
 
-            let open_i = MenuItem::with_id(app, "open", "Abrir AppClima", true, None::<&str>)?;
+            let open_i = MenuItem::with_id(app, "open", "Abrir Fluvia", true, None::<&str>)?;
             let settings_i = MenuItem::with_id(app, "settings", "Configurações…", true, None::<&str>)?;
             let refresh_i = MenuItem::with_id(app, "refresh", "Atualizar agora", true, None::<&str>)?;
             let toggle_i = MenuItem::with_id(app, "toggle", "Mostrar/ocultar widgets", true, None::<&str>)?;
@@ -698,7 +698,7 @@ pub fn run() {
 
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("AppClima")
+                .tooltip("Fluvia")
                 .menu(&menu)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "open" => open_main(app, "painel"),
@@ -748,7 +748,7 @@ pub fn run() {
             }
         })
         .build(tauri::generate_context!())
-        .expect("erro ao iniciar o AppClima")
+        .expect("erro ao iniciar o Fluvia")
         .run(|app, event| match event {
             // Sem janelas abertas o app continua vivo na bandeja.
             RunEvent::ExitRequested { api, code, .. } if code.is_none() => api.prevent_exit(),

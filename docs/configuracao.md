@@ -1,6 +1,6 @@
 # Configuração
 
-Tudo fica em `%APPDATA%\com.appclima.desktop\` (menu da bandeja › **Abrir pasta de configuração**). A aba Configurações cobre o uso comum; os arquivos abaixo permitem ir além. Depois de editar à mão, use **Recarregar config.json** na bandeja.
+Tudo fica em `%APPDATA%\com.appclima.desktop\` (menu da bandeja › **Abrir pasta de configuração**). A pasta mantém o nome antigo do app (AppClima) para quem atualiza da v0.1 não perder a configuração. A aba Configurações cobre o uso comum; os arquivos abaixo permitem ir além. Depois de editar à mão, use **Recarregar config.json** na bandeja.
 
 ## config.json
 

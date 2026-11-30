@@ -2,11 +2,11 @@
 
 ## Bandeja do sistema
 
-O AppClima fica no ícone da bandeja (perto do relógio). Menu:
+O Fluvia fica no ícone da bandeja (perto do relógio). Menu:
 
 | Item | O que faz |
 | --- | --- |
-| Abrir AppClima | Abre a janela principal na aba Painel |
+| Abrir Fluvia | Abre a janela principal na aba Painel |
 | Configurações… | Abre a janela principal na aba Configurações |
 | Atualizar agora | Busca todos os dados de novo |
 | Mostrar/ocultar widgets | Esconde todos os widgets ou mostra os ocultos |

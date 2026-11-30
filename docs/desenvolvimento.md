@@ -36,8 +36,8 @@ npm run tauri build
 
 Saída em `src-tauri/target/release/bundle/`:
 
-- `nsis/AppClima_<versão>_x64-setup.exe`: instala só para o usuário atual, sem administrador.
-- `msi/AppClima_<versão>_x64_pt-BR.msi`: instala para todos os usuários.
+- `nsis/Fluvia_<versão>_x64-setup.exe`: instala só para o usuário atual, sem administrador.
+- `msi/Fluvia_<versão>_x64_pt-BR.msi`: instala para todos os usuários.
 
 O perfil de release otimiza para tamanho (`opt-level = "s"`, LTO, `strip`). Os instaladores não são assinados.
 

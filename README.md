@@ -1,6 +1,8 @@
-# AppClima
+# Fluvia
 
 Widgets leves de clima, nível de rio e radar para a área de trabalho do Windows, com dados públicos e gratuitos (Open-Meteo, ANA, Defesa Civil RS, RainViewer).
+
+Antes se chamava AppClima (até a v0.1.0).
 
 ![Widgets na área de trabalho](docs/screenshots/widgets.png)
 
@@ -20,7 +22,7 @@ Widgets leves de clima, nível de rio e radar para a área de trabalho do Window
 
 ## Instalar
 
-Baixe o instalador na página de [Releases](https://github.com/yIuriy/AppClima/releases) (`AppClima_x.y.z_x64-setup.exe`, sem precisar de administrador).
+Baixe o instalador na página de [Releases](https://github.com/yIuriy/Fluvia/releases) (`Fluvia_x.y.z_x64-setup.exe`, sem precisar de administrador).
 
 O instalador não é assinado digitalmente: o Windows SmartScreen vai avisar. Clique em **Mais informações › Executar assim mesmo**.
 
