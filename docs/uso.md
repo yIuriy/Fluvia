@@ -5,6 +5,14 @@
 O app abre direto na janela principal, com as abas **Painel**, **Estação** e **Configurações** descritas abaixo. Diferenças em relação ao PC:
 
 - Não há widgets de área de trabalho, bandeja nem "iniciar com o sistema".
+- **Widgets de tela inicial:** segure o dedo num espaço vazio da tela inicial › **Widgets** › **Fluvia**. São cinco, cada um redimensionável:
+  - **Resumo** (4×1): temperatura, condição e nível do rio com tendência das últimas 6 h.
+  - **Semana** (4×2): previsão de 3 a 7 dias, conforme a largura, com chance de chuva a partir de 20%.
+  - **Rio** (4×2): nível, tendência, alerta/inundação e gráfico das últimas 48 h com as cotas.
+  - **Estação** (4×2): estação da Defesa Civil RS mais próxima (ou aeroporto): temperatura, máx./mín., umidade, vento, chuva, pressão e gráfico de 24 h.
+  - **Radar** (3×3): chuva da RainViewer sobre o mapa, centrado no local.
+
+  Atualizam a cada 30 min, mesmo com o app fechado, e ao sair do app; só buscam os dados dos widgets que estão na tela. A opacidade do fundo fica em **Configurações › Widget da tela inicial**. Tocar num widget abre o app.
 - A localização automática usa o GPS; o Android pede permissão na primeira vez. Sem permissão, o app usa a cidade aproximada pela internet.
 - Os dados atualizam enquanto o app está aberto (o Android encerra apps fechados).
 - Nos gráficos, toque ou arraste o dedo na horizontal para ver hora e valor; arrastar na vertical rola a tela.

@@ -26,7 +26,7 @@ Baixe na página de [Releases](https://github.com/yIuriy/Fluvia/releases/latest)
 
 **Windows:** `Fluvia_x.y.z_x64-setup.exe`, sem precisar de administrador. O instalador não é assinado digitalmente: o Windows SmartScreen vai avisar. Clique em **Mais informações › Executar assim mesmo**. Requer Windows 10/11 (64 bits) com WebView2, que já vem no Windows 11.
 
-**Android:** `Fluvia_x.y.z_android.apk` (Android 7 ou mais novo, celulares 64 bits). Abra o arquivo no celular, permita a instalação pelo app de onde ele veio (Chrome, WhatsApp, Arquivos) e toque em **Instalar**. No celular não há widgets de área de trabalho: o app abre direto no Painel, com as abas Estação e Configurações.
+**Android:** `Fluvia_x.y.z_android.apk` (Android 7 ou mais novo, celulares 64 bits). Abra o arquivo no celular, permita a instalação pelo app de onde ele veio (Chrome, WhatsApp, Arquivos) e toque em **Instalar**. No celular o app abre direto no Painel, com as abas Estação e Configurações, e tem 5 widgets de tela inicial: resumo (temperatura e rio), previsão da semana, rio com gráfico, estação meteorológica e radar.
 
 ## Compilar
 

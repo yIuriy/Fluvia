@@ -15,6 +15,8 @@ pub struct Config {
     pub auto_station: bool,
     /// Período do gráfico do nível do rio, em horas (6 a 720).
     pub river_hours: u64,
+    /// Opacidade do fundo do widget de tela inicial do Android (0 a 100). Lida pelo widget nativo.
+    pub widget_opacity: u8,
     /// Intervalo de atualização dos dados, em minutos (mínimo 5).
     pub refresh_minutes: u64,
     /// Nome de um arquivo em `public/themes/` sem a extensão `.css`.
@@ -94,6 +96,7 @@ impl Default for Config {
             auto_location: true,
             auto_station: true,
             river_hours: 48,
+            widget_opacity: 55,
             refresh_minutes: 30,
             theme: "padrao".into(),
             autostart: false,

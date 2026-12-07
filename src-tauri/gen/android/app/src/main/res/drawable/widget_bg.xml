@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fundo "vidro" do widget: degradê azul-noite (Pampa) com borda clara fina.
+     Widgets não podem desfocar o papel de parede; a opacidade vem da configuração do app
+     (FluviaWidget aplica setImageAlpha na ImageView que mostra este fundo). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="135"
+        android:endColor="#FF16202B"
+        android:startColor="#FF33475C" />
+    <stroke
+        android:width="1dp"
+        android:color="#59FFFFFF" />
+    <corners android:radius="18dp" />
+</shape>

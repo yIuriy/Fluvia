@@ -55,6 +55,12 @@ O script `scripts/android.mjs` acha o SDK, o NDK e o JDK sozinho e compila o Rus
 
 **Assinatura:** `src-tauri/gen/android/keystore.properties` (fora do git) aponta para a chave (`.jks`), guardada fora do projeto. Sem ele, o APK de release sai sem assinatura e não instala. **Faça backup da chave e da senha:** sem elas, quem instalou o app precisa desinstalar para receber atualizações.
 
+**Widgets de tela inicial (Android):** são nativos, em Kotlin, em `src-tauri/gen/android/app/src/main/java/com/appclima/desktop/`:
+- `WidgetData.kt` lê o `config.json` do app (na pasta de dados do Android) e busca Open-Meteo (atual + 7 dias) e ANA; `StationData.kt` busca a estação (Defesa Civil RS, com as consultas GraphQL copiadas em `res/raw/`, ou METAR); `RadarWidget.fetch` baixa os tiles do radar e do mapa base para o cache.
+- Um provider por widget (`FluviaWidget`, `WeekWidget`, `RiverWidget`, `StationWidget`, `RadarWidget`), desenhando com `RemoteViews` (`res/layout/*_widget.xml`); `Widgets.kt` lista os tipos e aplica fundo e toque; `Charts.kt` desenha os gráficos num `Bitmap`.
+- `WidgetWork.kt` agenda a atualização no WorkManager (30 min); estação e radar só são buscados se o widget estiver na tela.
+- Se as consultas em `src-tauri/src/defesacivil/*.graphql` mudarem, copie-as também para `res/raw/dc_tags.graphql` e `dc_historic.graphql`. O `proguard-widget.pro` impede o R8 de remover classes que o WorkManager cria por reflexão: sem ele, o app inteiro cai ao iniciar no build de release.
+
 No código, o que só existe no PC (bandeja, widgets de área de trabalho, iniciar com o sistema, instância única) fica sob `#[cfg(desktop)]`; o celular tem a janela principal e a localização pelo GPS (`tauri-plugin-geolocation`). No frontend, a classe `mobile` no `<html>` ajusta o layout.
 
 ## Depurar os WebViews

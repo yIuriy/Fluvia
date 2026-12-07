@@ -97,6 +97,28 @@
 .settings .results .muted { font-size: 12px; }
 
 .settings .widgets { display: flex; flex-direction: column; gap: 6px; }
+
+/* Prévia do widget de tela inicial (celular): faixa "vidro" sobre um papel de parede colorido. */
+.settings input[type="range"] { width: 100%; padding: 0; accent-color: var(--s-accent); background: none; border: none; }
+.settings .widget-preview-wall {
+  padding: 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #5ba4cf 0%, #7a9a3a 55%, #c8873c 100%);
+}
+.settings .widget-preview {
+  --op: 0.55;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  color: #f3eedf;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, calc(0.35 * var(--op)));
+  background: linear-gradient(135deg, rgba(51, 71, 92, var(--op)), rgba(22, 32, 43, var(--op)));
+}
+.settings .widget-preview .wp-temp { font-size: 22px; font-weight: 600; }
+.settings .widget-preview .wp-river { margin-left: auto; font-weight: 600; }
 .settings .widget-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .settings .widget-row strong { width: 165px; font-weight: 500; }
 .settings .widget-row input.short { width: 52px; }

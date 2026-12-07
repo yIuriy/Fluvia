@@ -223,6 +223,34 @@ export async function buildSettings(root) {
   );
   themeSelect.value = draft.theme;
 
+  // ---------- Widget da tela inicial (só no celular) ----------
+  // O widget nativo lê widget_opacity do config.json; a mudança aparece ao sair do app.
+  if (draft.widget_opacity == null) draft.widget_opacity = 55;
+  const opacityValue = h("strong", {});
+  const opacityPreview = h(
+    "div",
+    { class: "widget-preview" },
+    h("span", { class: "wp-temp" }, "22°"),
+    h("span", {}, "Céu limpo"),
+    h("span", { class: "wp-river" }, "1,10 m · → estável"),
+  );
+  const paintOpacity = () => {
+    opacityValue.textContent = `${draft.widget_opacity}%`;
+    opacityPreview.style.setProperty("--op", String(draft.widget_opacity / 100));
+  };
+  const opacityInput = h("input", {
+    type: "range",
+    min: "0",
+    max: "100",
+    step: "5",
+    value: draft.widget_opacity,
+    oninput: (e) => {
+      draft.widget_opacity = Number(e.target.value);
+      paintOpacity();
+    },
+  });
+  paintOpacity();
+
   // ---------- Rodapé ----------
   const status = h("span", { class: "status" });
   async function save() {
@@ -286,6 +314,20 @@ export async function buildSettings(root) {
     ),
     // Widgets de área de trabalho, tema deles, iniciar com o Windows e "Fechar" só existem no PC.
     !mobile && h("section", {}, h("h2", {}, "Widgets"), widgetList),
+    mobile &&
+      h(
+        "section",
+        {},
+        h("h2", {}, "Widget da tela inicial"),
+        h("label", { class: "field" }, "Opacidade do fundo", opacityValue),
+        opacityInput,
+        h("div", { class: "widget-preview-wall" }, opacityPreview),
+        h(
+          "p",
+          { class: "muted small" },
+          "0% deixa o widget sem fundo (os textos têm sombra para continuar legíveis). O Android não permite desfocar o papel de parede. A mudança aparece no widget ao salvar e sair do app.",
+        ),
+      ),
     h(
       "section",
       {},

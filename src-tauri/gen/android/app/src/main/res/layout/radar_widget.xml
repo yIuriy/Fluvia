@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget "Radar": mapa montado em RadarWidget.kt ocupando o widget todo, com título e
+     hora por cima. Enquanto não há imagem, aparece o fundo "vidro" dos outros widgets. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_bg" />
+
+    <ImageView
+        android:id="@+id/map"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="Radar de chuva em volta do local"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="10dp">
+
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:text="Radar" android:shadowColor="#CC000000" android:shadowDy="1" android:shadowRadius="4" android:textColor="#E0A75E" android:textSize="12sp" android:textStyle="bold" />
+
+        <TextView android:id="@+id/reading_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:shadowColor="#CC000000" android:shadowDy="1" android:shadowRadius="4" android:textColor="#F3EEDF" android:textSize="10sp" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="8dp"
+        android:text="© Esri · RainViewer"
+        android:shadowColor="#CC000000" android:shadowDy="1" android:shadowRadius="4"
+        android:textColor="#99F3EEDF"
+        android:textSize="8sp" />
+</FrameLayout>

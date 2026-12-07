@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget "Estação": estação meteorológica mais próxima (StationWidget.kt). Cartão do tamanho do
+     conteúdo, centralizado na célula, igual aos outros widgets. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical">
+
+        <ImageView
+            android:id="@+id/widget_bg"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            android:src="@drawable/widget_bg" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="12dp">
+
+            <!-- Nome da estação e hora da leitura -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView android:id="@+id/place" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:textColor="#E0A75E" android:textSize="12sp" android:textStyle="bold" />
+
+                <TextView android:id="@+id/reading_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:maxLines="1" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:textColor="#B3F3EEDF" android:textSize="10sp" />
+            </LinearLayout>
+
+            <!-- Temperatura grande; sensação e máx./mín. ao lado -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView android:id="@+id/temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:textColor="#F3EEDF" android:textSize="30sp" />
+
+                <TextView android:id="@+id/detail" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:layout_weight="1" android:ellipsize="end" android:maxLines="2" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:textColor="#D9F3EEDF" android:textSize="11sp" />
+            </LinearLayout>
+
+            <!-- Umidade, vento, chuva e pressão (some o que a estação não mede) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+            <TextView android:id="@+id/hum" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:textColor="#F3EEDF" android:textSize="11sp" />
+            <TextView android:id="@+id/wind" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:textColor="#F3EEDF" android:textSize="11sp" />
+            <TextView android:id="@+id/rain" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:textColor="#F3EEDF" android:textSize="11sp" />
+            <TextView android:id="@+id/press" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:textColor="#F3EEDF" android:textSize="11sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/chart"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="6dp"
+                android:contentDescription="Gráfico da temperatura nas últimas 24 horas"
+                android:scaleType="fitXY"
+                android:visibility="gone" />
+
+            <TextView android:id="@+id/source" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:ellipsize="end" android:maxLines="1" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:textColor="#99F3EEDF" android:textSize="9sp" />
+        </LinearLayout>
+    </FrameLayout>
+</FrameLayout>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos do widget de tela inicial (arquivo separado: o Tauri pode reescrever strings.xml). -->
+<resources>
+    <string name="widget_description">Temperatura e nível do rio</string>
+    <string name="widget_loading">Carregando…</string>
+    <string name="week_description">Previsão para a semana</string>
+    <string name="river_description">Nível do rio com gráfico de 48 h</string>
+    <string name="station_description">Estação meteorológica mais próxima</string>
+    <string name="radar_description">Radar de chuva em volta do local</string>
+    <string name="widget_no_station">Escolha a estação no app</string>
+</resources>
