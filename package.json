@@ -1,13 +1,16 @@
 {
   "name": "fluvia",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "android:dev": "node scripts/android.mjs dev",
+    "android:apk": "node scripts/android.mjs build --debug --apk --target aarch64",
+    "android:release": "node scripts/android.mjs build --apk --target aarch64"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",

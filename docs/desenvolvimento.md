@@ -41,6 +41,22 @@ Saída em `src-tauri/target/release/bundle/`:
 
 O perfil de release otimiza para tamanho (`opt-level = "s"`, LTO, `strip`). Os instaladores não são assinados.
 
+## Android
+
+Pré-requisitos: Android Studio (SDK, NDK e o JDK que vem com ele em `C:\Program Files\Android\Android Studio\jbr`) e os alvos Rust do Android (`rustup target add aarch64-linux-android`).
+
+```powershell
+npm run android:apk       # APK de depuração
+npm run android:release   # APK de release, assinado
+npm run android:dev       # roda no celular conectado por USB, com recarga do frontend
+```
+
+O script `scripts/android.mjs` acha o SDK, o NDK e o JDK sozinho e compila o Rust em `C:/dev/fluvia-target`: o linker do NDK não aceita acentos no caminho (como "Programação"). O APK sai em `src-tauri/gen/android/app/build/outputs/apk/universal/release/`.
+
+**Assinatura:** `src-tauri/gen/android/keystore.properties` (fora do git) aponta para a chave (`.jks`), guardada fora do projeto. Sem ele, o APK de release sai sem assinatura e não instala. **Faça backup da chave e da senha:** sem elas, quem instalou o app precisa desinstalar para receber atualizações.
+
+No código, o que só existe no PC (bandeja, widgets de área de trabalho, iniciar com o sistema, instância única) fica sob `#[cfg(desktop)]`; o celular tem a janela principal e a localização pelo GPS (`tauri-plugin-geolocation`). No frontend, a classe `mobile` no `<html>` ajusta o layout.
+
 ## Depurar os WebViews
 
 Defina a variável abaixo antes de iniciar o app e acesse `http://127.0.0.1:9222` (ou `edge://inspect`):

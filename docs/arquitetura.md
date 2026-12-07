@@ -27,6 +27,10 @@ O Fluvia é um app [Tauri v2](https://tauri.app): um processo Rust cuida da band
 | `metar.rs` | aviationweather.gov: aeroporto mais próximo que reporta e seus boletins |
 | `geo.rs` | Localização: `Windows.Devices.Geolocation`, com IP como alternativa, e nome do local pelo Nominatim |
 
+### PC e celular
+
+O mesmo código gera o app de Windows e o de Android. O que só existe no PC fica sob `#[cfg(desktop)]` no Rust: bandeja, widgets de área de trabalho, iniciar com o sistema, instância única e a localização do Windows. No celular (`#[cfg(mobile)]`), a única janela é a principal, criada na inicialização, e a localização vem do GPS (`tauri-plugin-geolocation`, com permissão do usuário). No frontend, `main.js` põe a classe `mobile` no `<html>`; o CSS ajusta o layout e as Configurações escondem as opções que são só do PC.
+
 ### Janelas
 
 - **Widgets** (`widget-<id>`): sem borda, transparentes, fora da barra de tarefas. Os presos à área de trabalho ficam "sempre atrás" e têm o Progman (a área de trabalho) como janela dona, o que os mantém visíveis com Win+D.

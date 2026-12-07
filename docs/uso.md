@@ -1,5 +1,14 @@
 # Uso
 
+## No celular (Android)
+
+O app abre direto na janela principal, com as abas **Painel**, **Estação** e **Configurações** descritas abaixo. Diferenças em relação ao PC:
+
+- Não há widgets de área de trabalho, bandeja nem "iniciar com o sistema".
+- A localização automática usa o GPS; o Android pede permissão na primeira vez. Sem permissão, o app usa a cidade aproximada pela internet.
+- Os dados atualizam enquanto o app está aberto (o Android encerra apps fechados).
+- Nos gráficos, toque ou arraste o dedo na horizontal para ver hora e valor; arrastar na vertical rola a tela.
+
 ## Bandeja do sistema
 
 O Fluvia fica no ícone da bandeja (perto do relógio). Menu:

@@ -1,4 +1,10 @@
 node_modules/
 dist/
 src-tauri/target/
-src-tauri/gen/
+src-tauri/gen/schemas/
+
+# Assinatura do APK (nunca commitar)
+*.jks
+*.keystore
+keystore.properties
+releases/

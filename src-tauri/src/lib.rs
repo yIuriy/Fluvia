@@ -6,21 +6,28 @@ mod net;
 mod river;
 mod weather;
 
-use config::{Config, Location, RiverCfg, WidgetCfg};
+use config::{Config, Location, RiverCfg};
 use serde_json::{json, Value};
 use std::{
     fs,
     sync::Mutex,
     time::{Duration, Instant},
 };
+use tauri::{AppHandle, Emitter, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
+
+// Só no PC: bandeja, widgets na área de trabalho, iniciar com o sistema.
+#[cfg(desktop)]
+use config::WidgetCfg;
+#[cfg(desktop)]
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::TrayIconBuilder,
-    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, RunEvent, WebviewUrl,
-    WebviewWindowBuilder, WindowEvent,
+    LogicalPosition, LogicalSize, WindowEvent,
 };
+#[cfg(desktop)]
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
+#[cfg(desktop)]
 const WIDGET_PREFIX: &str = "widget-";
 /// Janela principal (abas Painel e Configurações). Só existe enquanto está aberta.
 const MAIN_LABEL: &str = "main";
@@ -50,6 +57,7 @@ struct AppState {
 /// argumentos diferentes no mesmo ambiente). Os dois primeiros são os padrão do wry;
 /// os últimos fazem widgets e janela principal dividirem um único processo de renderização,
 /// em vez de um processo (~30 MB) por janela.
+#[cfg(desktop)]
 const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
      --renderer-process-limit=1 --process-per-site";
 
@@ -84,8 +92,8 @@ fn get_radar(state: tauri::State<AppState>) -> Option<Value> {
 
 /// Botão "Detectar agora" das configurações: só devolve o local, quem salva é o formulário.
 #[tauri::command]
-async fn detect_location() -> Result<Location, String> {
-    geo::detect().await
+async fn detect_location(app: AppHandle) -> Result<Location, String> {
+    geo::detect(&app).await
 }
 
 #[tauri::command]
@@ -222,13 +230,22 @@ async fn rain_part(app: &AppHandle, loc: &Location, hours: u64) -> Result<Value,
 /// Chamado pelo frontend sempre que o conteúdo muda de tamanho.
 #[tauri::command]
 async fn fit_widget(app: AppHandle, id: String, height: f64) -> Result<(), String> {
+    #[cfg(mobile)]
+    {
+        let _ = (app, id, height);
+        return Ok(()); // no celular não há widgets de área de trabalho
+    }
+    #[cfg(desktop)]
     let win = app
         .get_webview_window(&format!("{WIDGET_PREFIX}{id}"))
         .ok_or_else(|| format!("widget não aberto: {id}"))?;
-    let scale = win.scale_factor().map_err(|e| e.to_string())?;
-    let width = win.inner_size().map_err(|e| e.to_string())?.to_logical::<f64>(scale).width;
-    win.set_size(LogicalSize::new(width, height.clamp(60.0, 900.0)))
-        .map_err(|e| e.to_string())
+    #[cfg(desktop)]
+    {
+        let scale = win.scale_factor().map_err(|e| e.to_string())?;
+        let width = win.inner_size().map_err(|e| e.to_string())?.to_logical::<f64>(scale).width;
+        win.set_size(LogicalSize::new(width, height.clamp(60.0, 900.0)))
+            .map_err(|e| e.to_string())
+    }
 }
 
 /// Botão × de um widget: desliga e fecha. Dá para religar em Configurações › Widgets.
@@ -244,6 +261,7 @@ async fn disable_widget(app: AppHandle, id: String) -> Result<(), String> {
             .ok_or_else(|| format!("widget desconhecido: {id}"))?;
         w.enabled = false;
     }
+    #[cfg(desktop)]
     if let Some(win) = app.get_webview_window(&format!("{WIDGET_PREFIX}{id}")) {
         let _ = win.destroy();
     }
@@ -379,17 +397,24 @@ async fn refresh_radar(app: &AppHandle) -> Result<(), String> {
     app.emit("radar-updated", data).map_err(|e| e.to_string())
 }
 
+/// Busca todas as fontes ao mesmo tempo: uma fonte lenta (ex.: ANA fora do ar, 60 s)
+/// não atrasa as outras.
 async fn refresh_all(app: &AppHandle) {
-    if let Err(e) = refresh_weather(app).await {
+    let (weather, river, radar, ()) = tokio::join!(
+        refresh_weather(app),
+        refresh_river(app),
+        refresh_radar(app),
+        refresh_station(app),
+    );
+    if let Err(e) = weather {
         eprintln!("{e}");
     }
-    if let Err(e) = refresh_river(app).await {
+    if let Err(e) = river {
         eprintln!("rio: {e}");
     }
-    if let Err(e) = refresh_radar(app).await {
+    if let Err(e) = radar {
         eprintln!("radar: {e}");
     }
-    refresh_station(app).await;
 }
 
 /// Widget de estação: só busca se ele estiver ativo (evita requisições à toa).
@@ -446,16 +471,18 @@ async fn pick_station(app: &AppHandle) -> Result<(), String> {
 }
 
 /// Detecta a localização (se ligado) e, se ela mudou, escolhe a estação mais próxima (se ligado).
-async fn auto_locate(app: &AppHandle) {
+/// Devolve `true` se o local ou a estação mudaram (aí os dados precisam ser buscados de novo).
+async fn auto_locate(app: &AppHandle) -> bool {
     let state = app.state::<AppState>();
     *state.last_locate.lock().unwrap() = Some(Instant::now());
-    let (auto_location, auto_station, has_river, current) = {
+    let (auto_location, auto_station, has_river, current, river_before) = {
         let cfg = state.config.lock().unwrap();
-        (cfg.auto_location, cfg.auto_station, cfg.river.is_some(), cfg.location.clone())
+        let river = cfg.river.as_ref().map(|r| r.code.clone());
+        (cfg.auto_location, cfg.auto_station, cfg.river.is_some(), cfg.location.clone(), river)
     };
     let mut moved = false;
     if auto_location {
-        match geo::detect().await {
+        match geo::detect(app).await {
             Ok(loc) => {
                 moved = river::haversine_km(current.lat, current.lon, loc.lat, loc.lon) > LOCATE_MIN_KM;
                 if moved {
@@ -471,6 +498,8 @@ async fn auto_locate(app: &AppHandle) {
             eprintln!("estação automática: {e}");
         }
     }
+    let river_after = state.config.lock().unwrap().river.as_ref().map(|r| r.code.clone());
+    moved || river_after != river_before
 }
 
 fn spawn_refresh(app: &AppHandle) {
@@ -483,11 +512,12 @@ fn spawn_refresh_loop(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         loop {
-            let last = *app.state::<AppState>().last_locate.lock().unwrap();
-            if last.is_none_or(|t| t.elapsed() >= LOCATE_EVERY) {
-                auto_locate(&app).await;
-            }
+            // Dados do local atual primeiro: GPS ou ANA lentos não podem atrasar clima e radar.
             refresh_all(&app).await;
+            let last = *app.state::<AppState>().last_locate.lock().unwrap();
+            if last.is_none_or(|t| t.elapsed() >= LOCATE_EVERY) && auto_locate(&app).await {
+                refresh_all(&app).await;
+            }
             let mins = app.state::<AppState>().config.lock().unwrap().refresh_minutes.max(5);
             tokio::time::sleep(Duration::from_secs(mins * 60)).await;
         }
@@ -495,7 +525,10 @@ fn spawn_refresh_loop(app: &AppHandle) {
 }
 
 // ---------- Janelas ----------
+// Widgets de área de trabalho, bandeja e iniciar com o sistema só existem no PC (cfg desktop).
+// No celular há uma janela só (a principal), criada na inicialização.
 
+#[cfg(desktop)]
 fn open_widget(app: &AppHandle, w: &WidgetCfg) -> tauri::Result<()> {
     let label = format!("{WIDGET_PREFIX}{}", w.id);
     if app.get_webview_window(&label).is_some() {
@@ -540,10 +573,14 @@ fn set_desktop_owner(win: &tauri::WebviewWindow, on_desktop: bool) {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(all(desktop, not(windows)))]
 fn set_desktop_owner(_win: &tauri::WebviewWindow, _on_desktop: bool) {}
 
+#[cfg(mobile)]
+fn apply_widgets(_app: &AppHandle) {}
+
 /// Aplica o config atual: abre widgets ativos, fecha os inativos, reposiciona os abertos.
+#[cfg(desktop)]
 fn apply_widgets(app: &AppHandle) {
     let widgets = app.state::<AppState>().config.lock().unwrap().widgets.clone();
     for w in &widgets {
@@ -572,6 +609,7 @@ fn apply_widgets(app: &AppHandle) {
 
 /// Janela principal: criada só quando pedida e destruída ao fechar (não fica na memória).
 /// `tab` escolhe a aba inicial: "painel" ou "config".
+#[cfg(desktop)]
 fn open_main(app: &AppHandle, tab: &str) {
     let tab = if tab == "config" { "config" } else { "painel" };
     if let Some(win) = app.get_webview_window(MAIN_LABEL) {
@@ -594,11 +632,32 @@ fn open_main(app: &AppHandle, tab: &str) {
     }
 }
 
+/// Celular: a janela principal é a única e já existe; só troca de aba.
+#[cfg(mobile)]
+fn open_main(app: &AppHandle, tab: &str) {
+    let tab = if tab == "config" { "config" } else { "painel" };
+    let _ = app.emit_to(MAIN_LABEL, "open-tab", tab);
+}
+
+/// Celular: cria a janela principal (tela cheia) na inicialização.
+#[cfg(mobile)]
+fn create_mobile_window(app: &AppHandle, tab: &str) -> tauri::Result<()> {
+    WebviewWindowBuilder::new(app, MAIN_LABEL, WebviewUrl::App("index.html".into()))
+        .initialization_script(&format!("window.__APPCLIMA_TAB = \"{tab}\";"))
+        .build()?;
+    Ok(())
+}
+
+#[cfg(desktop)]
 fn apply_autostart(app: &AppHandle, on: bool) {
     let autolaunch = app.autolaunch();
     let _ = if on { autolaunch.enable() } else { autolaunch.disable() };
 }
 
+#[cfg(mobile)]
+fn apply_autostart(_app: &AppHandle, _on: bool) {}
+
+#[cfg(desktop)]
 fn reload_config(app: &AppHandle) {
     let (cfg, _) = config::load(app);
     *app.state::<AppState>().config.lock().unwrap() = cfg;
@@ -615,6 +674,7 @@ fn save_config(app: &AppHandle) {
 }
 
 /// Se algum widget estiver oculto, mostra todos; senão, oculta todos.
+#[cfg(desktop)]
 fn toggle_widgets(app: &AppHandle) {
     let widgets: Vec<_> = app
         .webview_windows()
@@ -628,6 +688,7 @@ fn toggle_widgets(app: &AppHandle) {
     }
 }
 
+#[cfg(desktop)]
 fn open_config_folder(app: &AppHandle) {
     let dir = config::dir(app);
     let _ = fs::create_dir_all(&dir);
@@ -636,14 +697,89 @@ fn open_config_folder(app: &AppHandle) {
 
 // ---------- Inicialização ----------
 
+/// Bandeja do sistema (só no PC).
+#[cfg(desktop)]
+fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
+    let open_i = MenuItem::with_id(app, "open", "Abrir Fluvia", true, None::<&str>)?;
+    let settings_i = MenuItem::with_id(app, "settings", "Configurações…", true, None::<&str>)?;
+    let refresh_i = MenuItem::with_id(app, "refresh", "Atualizar agora", true, None::<&str>)?;
+    let toggle_i = MenuItem::with_id(app, "toggle", "Mostrar/ocultar widgets", true, None::<&str>)?;
+    let reload_i = MenuItem::with_id(app, "reload", "Recarregar config.json", true, None::<&str>)?;
+    let folder_i = MenuItem::with_id(app, "folder", "Abrir pasta de configuração", true, None::<&str>)?;
+    let sep = PredefinedMenuItem::separator(app)?;
+    let quit_i = MenuItem::with_id(app, "quit", "Sair", true, None::<&str>)?;
+    let menu = Menu::with_items(
+        app,
+        &[&open_i, &settings_i, &refresh_i, &toggle_i, &reload_i, &folder_i, &sep, &quit_i],
+    )?;
+    TrayIconBuilder::new()
+        .icon(app.default_window_icon().unwrap().clone())
+        .tooltip("Fluvia")
+        .menu(&menu)
+        .on_menu_event(|app, event| match event.id.as_ref() {
+            "open" => open_main(app, "painel"),
+            "settings" => open_main(app, "config"),
+            "refresh" => spawn_refresh(app),
+            "toggle" => toggle_widgets(app),
+            "reload" => reload_config(app),
+            "folder" => open_config_folder(app),
+            "quit" => {
+                save_config(app);
+                app.exit(0);
+            }
+            _ => {}
+        })
+        .build(app)?;
+    Ok(())
+}
+
+/// Guarda posição e tamanho quando o usuário move ou redimensiona um widget (só no PC).
+#[cfg(desktop)]
+fn on_widget_window_event(window: &tauri::Window, event: &WindowEvent) {
+    let Some(id) = window.label().strip_prefix(WIDGET_PREFIX) else {
+        return;
+    };
+    // Maximizado ou minimizado não é posição/tamanho escolhido pelo usuário: não salva.
+    if window.is_maximized().unwrap_or(false) || window.is_minimized().unwrap_or(false) {
+        return;
+    }
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let state = window.state::<AppState>();
+    let mut cfg = state.config.lock().unwrap();
+    let Some(w) = cfg.widgets.iter_mut().find(|w| w.id == id) else {
+        return;
+    };
+    match event {
+        WindowEvent::Moved(pos) => {
+            let p = pos.to_logical::<f64>(scale);
+            w.x = p.x;
+            w.y = p.y;
+        }
+        WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => {
+            let s = size.to_logical::<f64>(scale);
+            w.width = s.width;
+            w.height = s.height;
+        }
+        _ => {}
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(desktop)]
+    let builder = builder
         // Precisa ser o primeiro plugin: se o app já estiver aberto, a nova execução
         // só abre a janela do que está rodando e se encerra (sem widgets duplicados).
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             open_main(app, "painel");
         }))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
+        .on_window_event(on_widget_window_event);
+    #[cfg(mobile)]
+    let builder = builder.plugin(tauri_plugin_geolocation::init());
+
+    builder
         .invoke_handler(tauri::generate_handler![
             get_config,
             get_weather,
@@ -678,79 +814,26 @@ pub fn run() {
                 dc_stations: Mutex::new(None),
                 station: Mutex::new(None),
             });
-            apply_widgets(&handle);
-            if first_run {
-                open_main(&handle, "config");
+
+            #[cfg(desktop)]
+            {
+                apply_widgets(&handle);
+                if first_run {
+                    open_main(&handle, "config");
+                }
+                setup_tray(app)?;
             }
-
-            let open_i = MenuItem::with_id(app, "open", "Abrir Fluvia", true, None::<&str>)?;
-            let settings_i = MenuItem::with_id(app, "settings", "Configurações…", true, None::<&str>)?;
-            let refresh_i = MenuItem::with_id(app, "refresh", "Atualizar agora", true, None::<&str>)?;
-            let toggle_i = MenuItem::with_id(app, "toggle", "Mostrar/ocultar widgets", true, None::<&str>)?;
-            let reload_i = MenuItem::with_id(app, "reload", "Recarregar config.json", true, None::<&str>)?;
-            let folder_i = MenuItem::with_id(app, "folder", "Abrir pasta de configuração", true, None::<&str>)?;
-            let sep = PredefinedMenuItem::separator(app)?;
-            let quit_i = MenuItem::with_id(app, "quit", "Sair", true, None::<&str>)?;
-            let menu = Menu::with_items(
-                app,
-                &[&open_i, &settings_i, &refresh_i, &toggle_i, &reload_i, &folder_i, &sep, &quit_i],
-            )?;
-
-            TrayIconBuilder::new()
-                .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("Fluvia")
-                .menu(&menu)
-                .on_menu_event(|app, event| match event.id.as_ref() {
-                    "open" => open_main(app, "painel"),
-                    "settings" => open_main(app, "config"),
-                    "refresh" => spawn_refresh(app),
-                    "toggle" => toggle_widgets(app),
-                    "reload" => reload_config(app),
-                    "folder" => open_config_folder(app),
-                    "quit" => {
-                        save_config(app);
-                        app.exit(0);
-                    }
-                    _ => {}
-                })
-                .build(app)?;
+            #[cfg(mobile)]
+            create_mobile_window(&handle, if first_run { "config" } else { "painel" })?;
 
             spawn_refresh_loop(&handle);
             Ok(())
         })
-        // Guarda posição e tamanho quando o usuário move ou redimensiona um widget.
-        .on_window_event(|window, event| {
-            let Some(id) = window.label().strip_prefix(WIDGET_PREFIX) else {
-                return;
-            };
-            // Maximizado ou minimizado não é posição/tamanho escolhido pelo usuário: não salva.
-            if window.is_maximized().unwrap_or(false) || window.is_minimized().unwrap_or(false) {
-                return;
-            }
-            let scale = window.scale_factor().unwrap_or(1.0);
-            let state = window.state::<AppState>();
-            let mut cfg = state.config.lock().unwrap();
-            let Some(w) = cfg.widgets.iter_mut().find(|w| w.id == id) else {
-                return;
-            };
-            match event {
-                WindowEvent::Moved(pos) => {
-                    let p = pos.to_logical::<f64>(scale);
-                    w.x = p.x;
-                    w.y = p.y;
-                }
-                WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => {
-                    let s = size.to_logical::<f64>(scale);
-                    w.width = s.width;
-                    w.height = s.height;
-                }
-                _ => {}
-            }
-        })
         .build(tauri::generate_context!())
         .expect("erro ao iniciar o Fluvia")
         .run(|app, event| match event {
-            // Sem janelas abertas o app continua vivo na bandeja.
+            // PC: sem janelas abertas o app continua vivo na bandeja.
+            #[cfg(desktop)]
             RunEvent::ExitRequested { api, code, .. } if code.is_none() => api.prevent_exit(),
             RunEvent::Exit => save_config(app),
             _ => {}

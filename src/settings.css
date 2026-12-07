@@ -39,6 +39,9 @@
   font: 14px var(--s-font);
   user-select: text;
 }
+/* Só o <html> rola. Com overflow no body, ele vira o contêiner do position: sticky
+   e as abas deixam de ficar fixas no topo. */
+.settings-page body { overflow: visible; }
 
 .settings {
   max-width: 640px;

@@ -1,6 +1,13 @@
 // Gráficos SVG simples com eixos, sem biblioteca. Usados no painel e na aba Estação.
 
-const FULL_PAD = { left: 46, right: 10, top: 10, bottom: 22 };
+// Largura do desenho quando o gráfico não diz outra. Perto da largura real na tela, o texto
+// dos eixos fica no tamanho certo (no celular, 640 deixaria tudo minúsculo).
+let defaultWidth = 640;
+export function setDefaultChartWidth(px) {
+  defaultWidth = Math.round(Math.min(640, Math.max(300, px)));
+}
+
+const FULL_PAD ={ left: 46, right: 10, top: 10, bottom: 22 };
 const COMPACT_PAD = { left: 4, right: 4, top: 5, bottom: 5 };
 
 const fmtNum = (v, decimals) =>
@@ -38,7 +45,7 @@ export function lineChart(
   series,
   {
     height = 170,
-    width = 640,
+    width = defaultWidth,
     unit = "",
     decimals = 0,
     bars = false,
@@ -204,7 +211,8 @@ export function enableChartHover(root = document) {
     return active;
   }
 
-  root.addEventListener("mousemove", (e) => {
+  // Mouse (PC) e dedo (celular): pointer events cobrem os dois.
+  function show(e) {
     const svg = e.target.closest?.("svg.chart");
     const data = svg && REGISTRY.get(svg.dataset.chart);
     if (!data) return hide();
@@ -246,12 +254,18 @@ export function enableChartHover(root = document) {
     tip.innerHTML = `<div class="when">${fmtWhen(best[2])}</div>${rows.join("")}`;
     tip.hidden = false;
     // Perto da borda direita, o tooltip vai para a esquerda do cursor.
+    // No toque, fica bem acima do dedo para não ser coberto por ele.
     const { width, height } = tip.getBoundingClientRect();
+    const gap = e.pointerType === "touch" ? 28 : 10;
     const left = e.clientX + 14 + width > innerWidth ? e.clientX - 14 - width : e.clientX + 14;
-    tip.style.left = `${Math.max(4, left)}px`;
-    tip.style.top = `${Math.max(4, e.clientY - height - 10)}px`;
-  });
-  root.addEventListener("mouseleave", hide);
+    tip.style.left = `${Math.max(4, Math.min(left, innerWidth - width - 4))}px`;
+    tip.style.top = `${Math.max(4, e.clientY - height - gap)}px`;
+  }
+
+  root.addEventListener("pointermove", show);
+  // Toque: tocar no gráfico mostra; tocar fora esconde.
+  root.addEventListener("pointerdown", (e) => (e.target.closest?.("svg.chart") ? show(e) : hide()));
+  root.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && hide());
   addEventListener("scroll", hide, { passive: true });
 }
 

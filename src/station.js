@@ -3,7 +3,7 @@
 // Busca os dados só quando a aba é aberta, ao trocar o período ou ao clicar em Atualizar.
 import { invoke } from "@tauri-apps/api/core";
 import { h } from "./settings.js";
-import { lineChart, legend } from "./chart.js";
+import { lineChart, legend, setDefaultChartWidth } from "./chart.js";
 
 const PERIODS = [
   [24, "24 h"],
@@ -270,6 +270,8 @@ export function createStationTab(root) {
     body.style.opacity = "0.5";
     try {
       const data = await invoke("station_data", { hours });
+      // Gráficos desenhados na largura do cartão (32 px = padding do cartão).
+      setDefaultChartWidth(body.clientWidth - 34);
       body.innerHTML =
         data.source === "defesacivil"
           ? `

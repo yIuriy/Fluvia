@@ -8,6 +8,9 @@ import "@fontsource-variable/bricolage-grotesque";
 
 const win = getCurrentWindow();
 
+// Celular: só existe a janela principal; a classe "mobile" ajusta layout e esconde o que é do PC.
+if (/Android|iPhone|iPad/i.test(navigator.userAgent)) document.documentElement.classList.add("mobile");
+
 if (win.label === "main") {
   // A janela principal vem num arquivo separado, carregado só quando ela abre.
   const { startApp } = await import("./app.js");

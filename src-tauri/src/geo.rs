@@ -1,31 +1,73 @@
 //! Detecção automática da localização.
-//! 1º: serviço de localização do Windows (preciso; exige "Localização" ligada nas configurações de privacidade).
+//! 1º: localização do aparelho. No PC, o serviço do Windows (exige "Localização" ligada nas
+//!     configurações de privacidade). No celular, o GPS (o Android pede permissão na 1ª vez).
 //! 2º: localização aproximada pelo IP (ipwho.is, nível de cidade).
 
 use crate::{config::Location, net};
 use serde_json::Value;
 use std::time::Duration;
+use tauri::AppHandle;
 
-
-pub async fn detect() -> Result<Location, String> {
-    match windows_position().await {
+pub async fn detect(app: &AppHandle) -> Result<Location, String> {
+    match device_position(app).await {
         Ok((lat, lon)) => {
             let name = place_name(lat, lon).await.unwrap_or_else(|_| "Minha localização".into());
             Ok(Location { name, lat, lon })
         }
         Err(e) => {
-            eprintln!("localização do Windows indisponível ({e}); usando IP");
+            eprintln!("localização do aparelho indisponível ({e}); usando IP");
             ip_location().await
         }
     }
 }
 
-async fn windows_position() -> Result<(f64, f64), String> {
-    let task = tauri::async_runtime::spawn_blocking(windows_geolocator);
-    tokio::time::timeout(Duration::from_secs(15), task)
+/// Roda a leitura (bloqueante) fora da thread assíncrona, com limite de tempo.
+async fn with_timeout<F>(read: F) -> Result<(f64, f64), String>
+where
+    F: FnOnce() -> Result<(f64, f64), String> + Send + 'static,
+{
+    let task = tauri::async_runtime::spawn_blocking(read);
+    tokio::time::timeout(Duration::from_secs(20), task)
         .await
         .map_err(|_| "tempo esgotado".to_string())?
         .map_err(|e| e.to_string())?
+}
+
+#[cfg(desktop)]
+async fn device_position(_app: &AppHandle) -> Result<(f64, f64), String> {
+    with_timeout(windows_geolocator).await
+}
+
+/// GPS do celular. Pede a permissão de localização se ainda não foi concedida.
+#[cfg(mobile)]
+async fn device_position(app: &AppHandle) -> Result<(f64, f64), String> {
+    let app = app.clone();
+    with_timeout(move || {
+        use tauri::plugin::PermissionState;
+        use tauri_plugin_geolocation::{GeolocationExt, PermissionType, PositionOptions};
+        let geo = app.geolocation();
+        let granted = |s: &tauri_plugin_geolocation::PermissionStatus| {
+            s.location == PermissionState::Granted || s.coarse_location == PermissionState::Granted
+        };
+        let mut status = geo.check_permissions().map_err(|e| e.to_string())?;
+        if !granted(&status) {
+            status = geo
+                .request_permissions(Some(vec![PermissionType::Location]))
+                .map_err(|e| e.to_string())?;
+        }
+        if !granted(&status) {
+            return Err("permissão de localização negada".into());
+        }
+        let pos = geo
+            .get_current_position(Some(PositionOptions {
+                enable_high_accuracy: false,
+                timeout: 15_000,
+                maximum_age: 3_600_000,
+            }))
+            .map_err(|e| e.to_string())?;
+        Ok((pos.coords.latitude, pos.coords.longitude))
+    })
+    .await
 }
 
 #[cfg(windows)]
@@ -41,7 +83,7 @@ fn windows_geolocator() -> Result<(f64, f64), String> {
     Ok((pos.Latitude, pos.Longitude))
 }
 
-#[cfg(not(windows))]
+#[cfg(all(desktop, not(windows)))]
 fn windows_geolocator() -> Result<(f64, f64), String> {
     Err("Localização do sistema só disponível no Windows.".into())
 }

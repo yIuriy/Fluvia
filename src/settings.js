@@ -35,6 +35,7 @@ const numOrNull = (s) => (s.trim() === "" || Number.isNaN(Number(s)) ? null : Nu
 /** Monta o formulário de configurações dentro de `root`. */
 export async function buildSettings(root) {
   root.classList.add("settings");
+  const mobile = document.documentElement.classList.contains("mobile");
   const draft = await invoke("get_config");
 
   // ---------- Local ----------
@@ -234,7 +235,9 @@ export async function buildSettings(root) {
     }
   }
 
-  root.replaceChildren(
+  // replaceChildren é do DOM: tira os itens desligados (false) antes, senão viram texto.
+  const parts = (...items) => items.filter(Boolean);
+  root.replaceChildren(...parts(
     h(
       "section",
       {},
@@ -244,7 +247,9 @@ export async function buildSettings(root) {
       h(
         "p",
         { class: "muted small" },
-        "Usa a localização do Windows (Configurações › Privacidade › Localização). Se estiver desligada, usa a cidade aproximada pelo IP. Atualiza ao iniciar e a cada 6 h.",
+        mobile
+          ? "Usa o GPS do celular (o Android pede permissão na primeira vez). Sem permissão, usa a cidade aproximada pela internet. Atualiza ao abrir e a cada 6 h."
+          : "Usa a localização do Windows (Configurações › Privacidade › Localização). Se estiver desligada, usa a cidade aproximada pelo IP. Atualiza ao iniciar e a cada 6 h.",
       ),
       h("div", { class: "inline" }, query, h("button", { type: "button", onclick: searchPlaces }, "Buscar")),
       placeResults,
@@ -279,12 +284,13 @@ export async function buildSettings(root) {
         "As cotas de cada estação são divulgadas pelo SGB (sistema SACE) e pela Defesa Civil. Deixe em branco se não souber.",
       ),
     ),
-    h("section", {}, h("h2", {}, "Widgets"), widgetList),
+    // Widgets de área de trabalho, tema deles, iniciar com o Windows e "Fechar" só existem no PC.
+    !mobile && h("section", {}, h("h2", {}, "Widgets"), widgetList),
     h(
       "section",
       {},
       h("h2", {}, "Geral"),
-      h("label", { class: "field" }, "Tema", themeSelect),
+      !mobile && h("label", { class: "field" }, "Tema dos widgets", themeSelect),
       h(
         "label",
         { class: "field" },
@@ -297,21 +303,22 @@ export async function buildSettings(root) {
           oninput: (e) => (draft.refresh_minutes = Math.max(5, Number(e.target.value) || 30)),
         }),
       ),
-      h(
-        "label",
-        {},
-        h("input", { type: "checkbox", checked: draft.autostart, onchange: (e) => (draft.autostart = e.target.checked) }),
-        "Iniciar com o Windows",
-      ),
+      !mobile &&
+        h(
+          "label",
+          {},
+          h("input", { type: "checkbox", checked: draft.autostart, onchange: (e) => (draft.autostart = e.target.checked) }),
+          "Iniciar com o Windows",
+        ),
     ),
     h(
       "footer",
       {},
       status,
-      h("button", { type: "button", onclick: () => getCurrentWindow().close() }, "Fechar"),
+      !mobile && h("button", { type: "button", onclick: () => getCurrentWindow().close() }, "Fechar"),
       h("button", { type: "button", class: "primary", onclick: save }, "Salvar"),
     ),
-  );
+  ));
 
   showLocation();
   showRiver();

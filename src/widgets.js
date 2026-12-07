@@ -94,7 +94,11 @@ export const renderers = {
     if (!cfg) {
       return `
         <header class="place">Nível do rio</header>
-        <p class="muted small">Escolha uma estação em Configurações (ícone do Fluvia na bandeja).</p>`;
+        <p class="muted small">${
+          config.auto_station
+            ? "Procurando a estação mais próxima com dados. Se a ANA estiver fora do ar, o app tenta de novo na próxima atualização."
+            : "Nenhuma estação escolhida. Escolha uma em Configurações › Rio."
+        }</p>`;
     }
     const header = `
       <header class="row">
