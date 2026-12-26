@@ -14,7 +14,7 @@ O app abre direto na janela principal, com as abas **Painel**, **Estação** e *
 
   Atualizam a cada 30 min, mesmo com o app fechado, e ao sair do app; só buscam os dados dos widgets que estão na tela. A opacidade do fundo fica em **Configurações › Widget da tela inicial**. Tocar num widget abre o app.
 - A localização automática usa o GPS; o Android pede permissão na primeira vez. Sem permissão, o app usa a cidade aproximada pela internet.
-- Os dados atualizam enquanto o app está aberto (o Android encerra apps fechados).
+- O Painel atualiza enquanto o app está aberto. Com ele fechado, só os widgets e a verificação de alertas (veja **Alertas**) continuam.
 - Nos gráficos, toque ou arraste o dedo na horizontal para ver hora e valor; arrastar na vertical rola a tela.
 
 ## Bandeja do sistema
@@ -61,9 +61,13 @@ A janela é criada só quando aberta e destruída ao fechar, para não ocupar me
 
 ### Alertas
 
-O topo do Painel mostra os avisos do INMET (tempestade, chuva, calor, baixa umidade) do CEMADEN (inundação, deslizamento) e, no PC, da Defesa Civil, para o seu município, dos mais graves aos mais leves. Cada alerta tem seu cartão, com a cor da gravidade: amarelo, laranja ou vermelho. Todo perigo grave fica sempre visível; os alertas repetidos do mesmo perigo e os de atenção ficam em **Mais N alertas**. As cotas do rio, se preenchidas nas Configurações, também geram alerta.
+O topo do Painel mostra os avisos do INMET (tempestade, chuva, calor, baixa umidade), do CEMADEN (inundação, deslizamento) e da Defesa Civil (no celular, só no Wi-Fi), para o seu município, dos mais graves aos mais leves. Cada alerta tem seu cartão, com a cor da gravidade: amarelo, laranja ou vermelho. Todo perigo grave fica sempre visível; os alertas repetidos do mesmo perigo e os de atenção ficam em **Mais N alertas**. As cotas do rio, se preenchidas nas Configurações, também geram alerta.
 
-No PC, o Windows notifica cada alerta uma vez, e de novo só se ele piorar. A gravidade mínima fica em **Configurações › Alertas** (padrão: Perigo). A verificação roda ao iniciar e a cada 30 min, com a janela aberta ou só com o Fluvia na bandeja; para não perder avisos, ligue **Iniciar com o Windows**. O modo Não perturbe do Windows pode esconder a notificação, mas o alerta continua no Painel. No celular os alertas aparecem só no Painel.
+No PC, o Windows notifica cada alerta uma vez, e de novo só se ele piorar. A gravidade mínima fica em **Configurações › Alertas** (padrão: Perigo). A verificação roda ao iniciar e a cada 30 min, com a janela aberta ou só com o Fluvia na bandeja; para não perder avisos, ligue **Iniciar com o Windows**. O modo Não perturbe do Windows pode esconder a notificação, mas o alerta continua no Painel.
+
+Quando o rio sobe rápido (padrão: 30 cm em 6 h, ajustável nas Configurações), também chega um aviso, e outro a cada novo tanto igual. Se a estação passa mais de 6 h sem leitura, o Fluvia avisa uma vez que não consegue acompanhar o nível.
+
+No Android as notificações chegam com o app fechado. É preciso tocar em **Ativar avisos com o app fechado** no Painel e aceitar a permissão. A verificação roda a cada 30 min, mas o Android pode atrasá-la por horas com o celular parado; deixar a bateria do Fluvia como **Sem restrições** ajuda. Com a economia de energia ligada, isso é obrigatório: sem essa opção o Android corta a internet do app fechado e nenhum aviso chega (o Painel mostra quando isso acontece). Os alertas da Defesa Civil só são consultados no Wi-Fi, a cada 3 h. Dá também para deixar o nível do rio fixo nas notificações, sem som. **Testar notificação**, nas Configurações, confere se está tudo liberado.
 
 **Não substitui os avisos oficiais:** envie seu CEP por SMS para 40199 e receba os alertas da Defesa Civil no celular.
 
@@ -99,7 +103,7 @@ No Rio Grande do Sul usa a rede da Defesa Civil; fora dela, o aeroporto mais pr�
 - **Local:** detectar automaticamente (Windows ou IP) ou buscar uma cidade pelo nome. Escolher à mão desliga a detecção.
 - **Rio:** usar automaticamente a estação mais próxima que esteja transmitindo (até 100 km) ou escolher numa lista. Opcional: cotas de alerta e de inundação em cm, divulgadas pelo SGB (sistema SACE) e pela Defesa Civil.
 - **Widgets:** ativo, sempre por cima, dias da previsão.
-- **Fontes e créditos:** de onde vem cada dado, com links, e o código no GitHub. O link no rodapé do Painel leva direto a ela.
+- **Fontes e créditos:** de onde vem cada dado, com links, e o código no GitHub.
 - **Geral:** tema, intervalo de atualização e iniciar com o Windows.
 
 Na primeira execução esta aba abre sozinha.

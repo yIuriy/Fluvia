@@ -10,7 +10,7 @@
   min-height: 360px;
 }
 /* Os mapas medem a própria área: no cartão estreito ela é menor que o cartão. */
-.map-stage { container-type: size; position: absolute; inset: 0; overflow: hidden; cursor: crosshair; }
+.map-stage { container-type: size; position: absolute; inset: 0; overflow: hidden; cursor: crosshair; touch-action: pan-y; }
 .map-stage .radar-map {
   position: absolute;
   left: 50%;
@@ -95,7 +95,8 @@
   cursor: pointer;
 }
 .map-note button { margin-left: 10px; }
-.map-btn { font-size: 12px; }
+.map-btn { font-size: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.map-btn svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .map-tip {
   position: absolute;
   z-index: 2;
@@ -109,7 +110,18 @@
   white-space: nowrap;
 }
 .map-tip b { font-size: 14px; }
-.map-tip[hidden] { display: none; }
+.map-tip[hidden], .map-dot[hidden] { display: none; }
+.map-dot {
+  position: absolute;
+  z-index: 2;
+  width: 12px;
+  height: 12px;
+  margin: -8px 0 0 -8px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #000, inset 0 0 0 1.5px #000;
+  pointer-events: none;
+}
 .map-pin { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
 .map-pin .radar-pin { left: 0; top: 0; }
 /* Mapa expandido: cobre a janela toda, inclusive as abas. */
@@ -123,6 +135,7 @@
   border: 0;
   border-radius: 0;
 }
+.map-expanded .map-stage { touch-action: none; }
 html:has(.dash:not([hidden]) .map-expanded) { overflow: hidden; }
 /* Cartão estreito: nada por cima do mapa. Controles numa faixa em cima, legenda e créditos embaixo. */
 .app .map-list { display: none; }
@@ -144,6 +157,17 @@ html:has(.dash:not([hidden]) .map-expanded) { overflow: hidden; }
 }
 @media (max-width: 640px) {
   .dash .widget-radar { min-height: 420px; }
+}
+
+/* Celular: alvos de toque maiores; expandido, fora da barra de status, da câmera e dos gestos. */
+.mobile .map-list, .mobile .map-btn, .mobile .map-note button { min-height: 42px; min-width: 42px; }
+.mobile .dash .map-list { font-size: 16px; }
+.mobile .map-btn svg { width: 18px; height: 18px; }
+.mobile .map-controls .periods button { min-height: 42px; }
+.mobile .map-controls input { height: 42px; }
+.mobile .app .dash .card.widget-radar.map-expanded {
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 
 /* Widget: título e hora em cima, mapa, legenda e créditos. A altura segue a largura da janela. */

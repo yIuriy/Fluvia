@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "android",
+  "description": "Pedir a permissão de notificar (Android 13 ou mais novo)",
+  "platforms": ["android"],
+  "windows": ["main"],
+  "permissions": ["notification:allow-is-permission-granted", "notification:allow-request-permission"]
+}

@@ -102,8 +102,6 @@
   padding: 3px 6px;
 }
 .dash-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.dash-footer .credits-link { margin-left: auto; padding: 0 8px; border: 0; background: none; color: var(--s-muted); font-size: 12px; }
-.dash-footer .credits-link:hover { text-decoration: underline; }
 .dash-footer button {
   font: inherit;
   color: inherit;
@@ -309,4 +307,27 @@
 .mobile .dash header select { min-height: 40px; font-size: 14px; }
 .mobile .dash-footer button,
 .mobile .radar-play { min-height: 40px; }
-.mobile .map-head .periods button { padding: 7px 11px; }
+.mobile .map-head .periods button { padding: 7px 11px; min-height: 40px; }
+
+/* Android: pede a permissão de notificar. */
+.enable-notices {
+  width: 100%;
+  font: inherit;
+  font-weight: 600;
+  color: var(--s-on-accent);
+  background: var(--s-accent);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  min-height: 44px;
+  margin-bottom: 12px;
+}
+
+.power-warning {
+  padding: 14px 16px 4px;
+  margin-bottom: 12px;
+  background: var(--s-card);
+  border: 1px solid var(--s-accent);
+  border-radius: 10px;
+}
+.power-warning p { margin: 6px 0 12px; }

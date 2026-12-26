@@ -22,6 +22,12 @@ const KIND_NAMES = {
   "map:soil": "Mapa: umidade do solo",
 };
 
+/** Android 13+: pede a permissão de notificar. Devolve se está liberada. */
+export async function allowNotifications() {
+  if (await invoke("plugin:notification|is_permission_granted")) return true;
+  return (await invoke("plugin:notification|request_permission")) === "granted";
+}
+
 const numOrNull = (s) => (s.trim() === "" || Number.isNaN(Number(s)) ? null : Number(s));
 
 /** Monta o formulário de configurações dentro de `root`. */
@@ -256,11 +262,40 @@ export async function buildSettings(root) {
     ].map(([v, name]) => h("option", { value: String(v), selected: v === draft.alerts_notify_level }, name)),
   );
 
+  // Avisos do rio: subida em 6 h (vazio = desligado) e, no celular, o nível sempre à vista.
+  const riseInput = h("input", {
+    type: "number", min: 5, max: 500, step: 5, placeholder: "—", "aria-label": "Subida em 6 h, em cm (vazio = não avisar)", value: draft.river_rise_cm ?? "",
+    oninput: (e) => (draft.river_rise_cm = numOrNull(e.target.value)),
+  });
+  const testStatus = h("p", { class: "muted small" });
+  const testBtn = h("button", { type: "button" }, "Testar notificação");
+  testBtn.addEventListener("click", async () => {
+    try {
+      if (!(await allowNotifications())) {
+        testStatus.textContent = "Notificações bloqueadas. Libere em Configurações do Android › Apps › Fluvia › Notificações.";
+        return;
+      }
+      await invoke("test_notification");
+      testStatus.textContent = mobile ? "Saia do app: o aviso deve chegar em até um minuto." : "Enviada.";
+    } catch (e) {
+      testStatus.textContent = String(e);
+    }
+  });
+  const checkedAt = h("p", { class: "muted small" });
+  if (mobile) {
+    invoke("last_background_check").then((t) => {
+      checkedAt.textContent = t
+        ? `Última verificação com o app fora da tela: ${new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}.`
+        : "Ainda não houve verificação com o app fora da tela.";
+    });
+  }
+
   async function save() {
     status.textContent = "Salvando…";
     try {
       await invoke("save_settings", { config: draft });
       status.textContent = "Salvo ✓";
+      if (mobile && (draft.alerts_enabled || draft.river_rise_cm || draft.river_status)) await allowNotifications();
     } catch (e) {
       status.textContent = String(e);
     }
@@ -327,23 +362,35 @@ export async function buildSettings(root) {
         h("input", { type: "checkbox", checked: draft.alerts_enabled, onchange: (e) => (draft.alerts_enabled = e.target.checked) }),
         "Mostrar alertas para o município (INMET e CEMADEN)",
       ),
-      !mobile &&
+      h(
+        "label",
+        {},
+        h("input", {
+          type: "checkbox",
+          checked: draft.alerts_civil_defense,
+          onchange: (e) => (draft.alerts_civil_defense = e.target.checked),
+        }),
+        mobile
+          ? "Incluir os alertas da Defesa Civil (~20 MB por consulta: a cada 3 h e só no Wi-Fi)"
+          : "Incluir os alertas da Defesa Civil (~20 MB de internet por consulta; pausa em conexão limitada)",
+      ),
+      h("label", { class: "field" }, "Notificar a partir de", notifySelect),
+      h("label", { class: "field" }, "Avisar se o rio subir em 6 h (cm; vazio = não)", riseInput),
+      mobile &&
         h(
           "label",
           {},
-          h("input", {
-            type: "checkbox",
-            checked: draft.alerts_civil_defense,
-            onchange: (e) => (draft.alerts_civil_defense = e.target.checked),
-          }),
-          "Incluir os alertas da Defesa Civil (~19 MB de internet por consulta; pausa em conexão limitada)",
+          h("input", { type: "checkbox", checked: draft.river_status, onchange: (e) => (draft.river_status = e.target.checked) }),
+          "Deixar o nível do rio fixo nas notificações, sem som",
         ),
-      !mobile && h("label", { class: "field" }, "Notificar a partir de", notifySelect),
+      h("div", { class: "inline" }, testBtn),
+      testStatus,
+      mobile && checkedAt,
       h(
         "p",
         { class: "muted small" },
         mobile
-          ? "Os alertas aparecem no Painel enquanto o app está aberto."
+          ? "O Fluvia verifica a cada 30 min, mesmo fechado, mas o Android pode atrasar horas com o celular parado. Com a economia de energia ligada, ele nem verifica, a não ser que a bateria do Fluvia esteja como “Sem restrições” nas configurações do Android."
           : "As notificações só chegam com o Fluvia aberto ou na bandeja. Para não perder nenhuma, ligue “Iniciar com o Windows” em Geral.",
         " As cotas do rio, se preenchidas, também geram alerta. Isto não substitui os avisos oficiais: envie seu CEP por SMS para 40199 e receba os da Defesa Civil.",
       ),

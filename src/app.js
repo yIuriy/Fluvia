@@ -4,7 +4,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { renderers, riverChart } from "./widgets.js";
-import { buildSettings } from "./settings.js";
+import { allowNotifications, buildSettings } from "./settings.js";
 import { h } from "./dom.js";
 import { createStationTab } from "./station.js";
 import { enableChartHover } from "./chart.js";
@@ -84,14 +84,6 @@ export async function startApp() {
   const alerts = h("section", { class: "alerts", "aria-label": "Alertas" });
   const updated = h("span", { class: "muted" });
   const refreshBtn = h("button", { type: "button" }, "Atualizar agora");
-  const creditsBtn = h("button", {
-    type: "button",
-    class: "credits-link",
-    onclick: async () => {
-      await showTab("config");
-      panels.config.querySelector(".credits")?.scrollIntoView({ block: "center" });
-    },
-  }, "Fontes e créditos");
   refreshBtn.addEventListener("click", async () => {
     refreshBtn.disabled = true;
     updated.textContent = "Atualizando…";
@@ -104,7 +96,7 @@ export async function startApp() {
   panels.painel.append(
     alerts,
     h("div", { class: "dash-grid" }, Object.values(cards)),
-    h("div", { class: "dash-footer" }, updated, creditsBtn, refreshBtn),
+    h("div", { class: "dash-footer" }, updated, refreshBtn),
   );
 
   const maps = createMaps(cards.radar, data);
@@ -172,6 +164,7 @@ export async function startApp() {
 
   renderAlerts(alerts, await invoke("get_alerts"));
   await listen("alerts-updated", (e) => renderAlerts(alerts, e.payload));
+  if (document.documentElement.classList.contains("mobile")) offerNotifications(alerts);
 
   await listen("radar-updated", (e) => {
     data.radar = e.payload;
@@ -203,4 +196,35 @@ export async function startApp() {
 
   showTab(window.__APPCLIMA_TAB);
   await listen("open-tab", (e) => showTab(e.payload));
+}
+
+/** Android: enquanto faltar a permissão, o Painel oferece ligar os avisos com o app fechado. */
+async function offerNotifications(alerts) {
+  const { alerts_enabled, alerts_notify_level, river_rise_cm } = await invoke("get_config");
+  if (!(alerts_enabled && alerts_notify_level > 0) && !river_rise_cm) return;
+  warnPowerSaving(alerts);
+  if (await invoke("plugin:notification|is_permission_granted")) return;
+  const btn = h("button", { type: "button", class: "enable-notices" }, "Ativar avisos com o app fechado");
+  btn.addEventListener("click", async () => {
+    if (await allowNotifications()) btn.remove();
+    else btn.textContent = "Bloqueado: libere nas configurações do Android";
+  });
+  alerts.after(btn);
+}
+
+/** Android: a economia de energia corta a internet do app fechado, e os avisos deixam de chegar. */
+function warnPowerSaving(alerts) {
+  const power = window.FluviaPower;
+  if (!power) return;
+  const box = h(
+    "section",
+    { class: "power-warning", role: "status" },
+    h("strong", {}, "Avisos parados com o app fechado"),
+    h("p", {}, "A economia de energia do celular está bloqueando o Fluvia. Em Bateria, escolha “Sem restrições”."),
+    h("button", { type: "button", class: "enable-notices", onclick: () => power.openSettings() }, "Abrir configurações do Fluvia"),
+  );
+  const check = () => (power.blocked() ? alerts.after(box) : box.remove());
+  check();
+  // Ao voltar das configurações do Android, confere de novo.
+  document.addEventListener("visibilitychange", () => document.hidden || check());
 }

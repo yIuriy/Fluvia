@@ -61,6 +61,8 @@ O script `scripts/android.mjs` acha o SDK, o NDK e o JDK sozinho e compila o Rus
 - `WidgetWork.kt` agenda a atualização no WorkManager (30 min); estação e radar só são buscados se o widget estiver na tela.
 - Se as consultas em `src-tauri/src/defesacivil/*.graphql` mudarem, copie-as também para `res/raw/dc_tags.graphql` e `dc_historic.graphql`. O `proguard-widget.pro` impede o R8 de remover classes que o WorkManager cria por reflexão: sem ele, o app inteiro cai ao iniciar no build de release.
 
+**Avisos com o app fechado (Android):** `AlertWork.kt` agenda a verificação no WorkManager (30 min) e mostra as notificações. As regras são em Rust (`src-tauri/src/avisos.rs`, as mesmas do PC), chamadas por JNI (`Background.check`) sem abrir a tela. `cargo test --lib -- --ignored --nocapture verificacao` roda a verificação completa no PC, com as fontes reais.
+
 No código, o que só existe no PC (bandeja, widgets de área de trabalho, iniciar com o sistema, instância única) fica sob `#[cfg(desktop)]`; o celular tem a janela principal e a localização pelo GPS (`tauri-plugin-geolocation`). No frontend, a classe `mobile` no `<html>` ajusta o layout.
 
 ## Depurar os WebViews

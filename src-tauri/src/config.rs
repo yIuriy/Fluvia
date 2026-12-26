@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use std::{fs, path::PathBuf};
+use std::{fs, path::PathBuf, sync::OnceLock};
 use tauri::{AppHandle, Manager};
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -19,10 +19,14 @@ pub struct Config {
     pub widget_opacity: u8,
     /// Verifica alertas do INMET e do CEMADEN para o município.
     pub alerts_enabled: bool,
-    /// Inclui os alertas da Defesa Civil (só no PC: ~19 MB por consulta).
+    /// Inclui os alertas da Defesa Civil (~20 MB por consulta; no celular, só no Wi-Fi).
     pub alerts_civil_defense: bool,
     /// Gravidade mínima para notificar: 1 atenção, 2 perigo, 3 grande perigo, 0 = não notificar.
     pub alerts_notify_level: u8,
+    /// Avisa quando o rio sobe isto (cm) em 6 h; `None` = desligado.
+    pub river_rise_cm: Option<f64>,
+    /// Android: notificação fixa e silenciosa com o nível do rio.
+    pub river_status: bool,
     /// Intervalo de atualização dos dados, em minutos (mínimo 5).
     pub refresh_minutes: u64,
     /// Nome de um arquivo em `public/themes/` sem a extensão `.css`.
@@ -117,6 +121,8 @@ impl Default for Config {
             alerts_enabled: true,
             alerts_civil_defense: true,
             alerts_notify_level: 2,
+            river_rise_cm: Some(30.0),
+            river_status: false,
             refresh_minutes: 30,
             theme: "padrao".into(),
             autostart: false,
@@ -184,10 +190,12 @@ impl Default for Config {
 /// Maior largura/altura aceita para um widget ao carregar o config.
 const MAX_WIDGET_SIZE: f64 = 900.0;
 
+/// Pasta do config e dos caches. Perguntada só uma vez, em `load`, na inicialização: no Android,
+/// a resposta depende da tela, e com ela já fechada a pergunta falha e derrubaria o app.
 pub fn dir(app: &AppHandle) -> PathBuf {
-    app.path()
-        .app_config_dir()
-        .expect("pasta de configuração indisponível")
+    static DIR: OnceLock<PathBuf> = OnceLock::new();
+    DIR.get_or_init(|| app.path().app_config_dir().expect("pasta de configuração indisponível"))
+        .clone()
 }
 
 /// Lê o config. Se o arquivo não existir, cria com os padrões e devolve `true` (primeira execução).

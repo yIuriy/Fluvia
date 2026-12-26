@@ -1,4 +1,5 @@
 mod alerts;
+mod avisos;
 mod config;
 mod defesacivil;
 mod geo;
@@ -379,6 +380,7 @@ async fn save_settings(app: AppHandle, mut config: Config) -> Result<(), String>
     }
     config.refresh_minutes = config.refresh_minutes.max(5);
     config.alerts_notify_level = config.alerts_notify_level.min(3);
+    config.river_rise_cm = config.river_rise_cm.map(|c| c.clamp(5.0, 500.0));
     config::save(&app, &config).map_err(|e| format!("erro ao salvar: {e}"))?;
     apply_autostart(&app, config.autostart);
     *state.config.lock().unwrap() = config;
@@ -454,6 +456,16 @@ async fn refresh_river(app: &AppHandle) -> Result<(), String> {
         }
         slot.clone()
     };
+    #[cfg(desktop)]
+    {
+        let rise = state.config.lock().unwrap().river_rise_cm;
+        let readings = result.as_deref().unwrap_or_default();
+        for n in avisos::river(&config::dir(app), &cfg, rise, readings, chrono::Utc::now().timestamp_millis()) {
+            if let Err(e) = app.notification().builder().title(n.title).body(n.body).show() {
+                eprintln!("notificação: {e}");
+            }
+        }
+    }
     app.emit("river-updated", data).map_err(|e| e.to_string())?;
     publish_alerts(app); // o nível pode ter chegado a uma cota
     result.map(|_| ())
@@ -512,6 +524,34 @@ async fn refresh_station(app: &AppHandle) {
 
 // ---------- Alertas ----------
 
+/// Android: hora da última verificação em segundo plano, em ms.
+#[tauri::command]
+fn last_background_check(app: AppHandle) -> Option<i64> {
+    #[cfg(mobile)]
+    return avisos::checked_at(&config::dir(&app));
+    #[cfg(desktop)]
+    {
+        let _ = app;
+        None
+    }
+}
+
+/// Android: pede um aviso de teste, que o segundo plano envia quando o app sai da tela.
+#[tauri::command]
+fn test_notification(app: AppHandle) -> Result<(), String> {
+    #[cfg(mobile)]
+    return fs::write(config::dir(&app).join(avisos::TEST_FLAG), "").map_err(|e| e.to_string());
+    #[cfg(desktop)]
+    {
+        app.notification()
+            .builder()
+            .title("Teste do Fluvia")
+            .body("Os avisos estão chegando. Isto não é um alerta.")
+            .show()
+            .map_err(|e| e.to_string())
+    }
+}
+
 /// Consulta as fontes de alerta para o município do local. Devolve `false` se alguma falhou.
 /// `manual`: pedido pelo usuário ("Atualizar agora").
 async fn refresh_alerts(app: &AppHandle, manual: bool) -> bool {
@@ -556,14 +596,8 @@ async fn refresh_alerts(app: &AppHandle, manual: bool) -> bool {
                 a.inmet.update(inmet, now);
                 a.cemaden.update(cemaden, now);
             }
-            #[cfg(desktop)]
-            let ok = {
-                publish_alerts(app); // a Defesa Civil demora: mostra logo o que já chegou
-                refresh_civil(app, &m, &loc, manual).await && ok
-            };
-            #[cfg(mobile)]
-            let _ = manual;
-            ok
+            publish_alerts(app); // a Defesa Civil demora: mostra logo o que já chegou
+            refresh_civil(app, &m, &loc, manual).await && ok
         }
         Ok(None) => true,
         Err(e) => {
@@ -599,6 +633,16 @@ async fn refresh_civil(app: &AppHandle, place: &geo::Municipality, loc: &Locatio
     ok
 }
 
+/// No celular a lista só é baixada no Wi-Fi e a cada 3 h, dividida com o segundo plano.
+#[cfg(mobile)]
+async fn refresh_civil(app: &AppHandle, place: &geo::Municipality, loc: &Location, _manual: bool) -> bool {
+    let state = app.state::<AppState>();
+    let on = state.config.lock().unwrap().alerts_civil_defense;
+    let civil = if on { avisos::civil(&config::dir(app), place, loc).await } else { Default::default() };
+    state.alerts.lock().unwrap().civil = civil;
+    true
+}
+
 /// Monta a lista atual (fontes + cotas do rio), manda para as janelas e notifica o que for novo.
 fn publish_alerts(app: &AppHandle) {
     let state = app.state::<AppState>();
@@ -608,25 +652,16 @@ fn publish_alerts(app: &AppHandle) {
     let mut a = state.alerts.lock().unwrap();
     let mut fresh = vec![];
     let data = if cfg.alerts_enabled {
-        // Só com leituras em mãos: ao iniciar, o nível ainda não chegou, e apagar o registro
-        // repetiria a notificação a cada início do app.
-        let river = cfg.river.as_ref().zip(river.filter(|d| d["readings"].is_array())).and_then(|(r, data)| {
-            let key = format!("rio:{}", r.code);
-            let previous = a.records.get(&key).map_or(0, |x| x.level);
-            let alert = alerts::river_alert(&data, r, previous, now);
-            if alert.is_none() {
-                a.records.remove(&key);
-            }
-            alert
-        });
+        let river = cfg.river.as_ref().zip(river).and_then(|(r, data)| alerts::river_level(&mut a.records, &data, r, now));
         let items = alerts::merge(&[&a.civil.items, &a.inmet.items, &a.cemaden.items, river.as_slice()], now);
-        fresh = alerts::to_notify(&mut a.records, &items, cfg.alerts_notify_level, now);
+        // No celular quem notifica é a verificação em segundo plano (avisos.rs), com registro próprio.
+        fresh = alerts::to_notify(&mut a.records, &items, if cfg!(desktop) { cfg.alerts_notify_level } else { 0 }, now);
         if let Err(e) = fs::write(alert_records_file(app), json!(a.records).to_string()) {
             eprintln!("alertas notificados: {e}");
         }
         let source = |name: &str, s: &alerts::Source| json!({ "name": name, "error": s.error, "ok_at": s.ok_at });
         let mut sources = vec![source("INMET", &a.inmet), source("CEMADEN", &a.cemaden)];
-        if cfg!(desktop) && cfg.alerts_civil_defense {
+        if cfg.alerts_civil_defense {
             sources.push(source("Defesa Civil", &a.civil));
         }
         json!({
@@ -668,7 +703,7 @@ fn notify_alerts(app: &AppHandle, fresh: &[alerts::Alert], place: &str) {
     }
 }
 
-/// No celular os alertas aparecem no Painel; notificação ainda não existe lá.
+/// No celular quem notifica é a verificação em segundo plano (avisos.rs).
 #[cfg(mobile)]
 fn notify_alerts(_app: &AppHandle, _fresh: &[alerts::Alert], _place: &str) {}
 
@@ -1039,7 +1074,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .on_window_event(on_widget_window_event);
     #[cfg(mobile)]
-    let builder = builder.plugin(tauri_plugin_geolocation::init());
+    let builder = builder.plugin(tauri_plugin_geolocation::init()).plugin(tauri_plugin_notification::init());
 
     builder
         .plugin(tauri_plugin_opener::init())
@@ -1062,7 +1097,9 @@ pub fn run() {
             fit_widget,
             station_data,
             get_station,
-            show_main
+            show_main,
+            last_background_check,
+            test_notification
         ])
         .setup(|app| {
             let handle = app.handle().clone();

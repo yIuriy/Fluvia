@@ -1,6 +1,6 @@
 //! Alertas de tempo severo e de cheia para o município do usuário.
 //! Fontes: avisos do INMET e alertas do CEMADEN (as duas informam o código IBGE dos municípios),
-//! alertas da Defesa Civil (IDAP, só no PC: a lista nacional tem ~19 MB por consulta) e as cotas do rio que o usuário preencheu. São APIs públicas dos próprios sites, sem contrato:
+//! alertas da Defesa Civil (IDAP: a lista nacional tem ~20 MB por consulta) e as cotas do rio que o usuário preencheu. São APIs públicas dos próprios sites, sem contrato:
 //! resposta fora do formato vira erro, nunca "sem alertas".
 
 use crate::net;
@@ -13,9 +13,7 @@ const INMET: &str = "o INMET";
 const CEMADEN_URL: &str = "https://painelalertas.cemaden.gov.br/wsAlertas2";
 const CEMADEN: &str = "o CEMADEN";
 
-#[cfg(desktop)]
 const CIVIL_URL: &str = "https://idapfile.mdr.gov.br/idap/api/rss/cap";
-#[cfg(desktop)]
 const CIVIL: &str = "a Defesa Civil";
 
 /// Horas do INMET e da ANA são de Brasília (UTC-3, sem horário de verão).
@@ -30,11 +28,11 @@ const KEEP_MS: i64 = 6 * 3_600_000;
 const FORGET_MS: i64 = 48 * 3_600_000;
 
 /// Gravidade comum às fontes: 1 = atenção, 2 = perigo, 3 = grande perigo.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Alert {
     /// Identifica o alerta entre atualizações (para não notificar de novo).
     pub key: String,
-    pub source: &'static str,
+    pub source: String,
     pub event: String,
     pub level: u8,
     /// Nome da gravidade como a fonte usa ("Perigo Potencial", "Muito Alto"...).
@@ -47,7 +45,8 @@ pub struct Alert {
 }
 
 /// Situação de uma fonte: últimos alertas obtidos e o erro da última tentativa, se houve.
-#[derive(Default)]
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Source {
     pub items: Vec<Alert>,
     pub error: Option<String>,
@@ -88,7 +87,6 @@ pub async fn fetch_cemaden(ibge: &str) -> Result<Vec<Alert>, String> {
 }
 
 /// Alertas da Defesa Civil que valem para o ponto ou para o município dele.
-#[cfg(desktop)]
 pub async fn fetch_civil(place: &crate::geo::Municipality, lat: f64, lon: f64) -> Result<Vec<Alert>, String> {
     // A lista é grande e o servidor é lento: ~13 s numa conexão boa.
     let client = net::client(120);
@@ -101,7 +99,6 @@ pub async fn fetch_civil(place: &crate::geo::Municipality, lat: f64, lon: f64) -
 }
 
 /// Minúsculas, sem acento nem pontuação: "Sant'Ana do Livramento" = "Santana do Livramento".
-#[cfg(any(desktop, test))]
 fn plain(s: &str) -> String {
     s.to_lowercase()
         .chars()
@@ -120,7 +117,6 @@ fn plain(s: &str) -> String {
 
 /// A área cita o município? Formato: "Pelotas/RS, Canguçu/RS". Nome todo em maiúsculas é o
 /// estado ("SÃO PAULO/SP"), e aí só o polígono diz se o ponto está dentro.
-#[cfg(any(desktop, test))]
 fn names_city(area: &str, place: &crate::geo::Municipality) -> bool {
     area.split(',').filter_map(|p| p.trim().rsplit_once('/')).any(|(name, uf)| {
         name != name.to_uppercase() && uf == place.uf && plain(name) == plain(&place.name)
@@ -128,7 +124,6 @@ fn names_city(area: &str, place: &crate::geo::Municipality) -> bool {
 }
 
 /// Ponto dentro do polígono CAP ("lat,lon lat,lon ...").
-#[cfg(any(desktop, test))]
 fn inside(polygon: &str, lat: f64, lon: f64) -> bool {
     let pts: Vec<(f64, f64)> = polygon
         .split_whitespace()
@@ -145,7 +140,6 @@ fn inside(polygon: &str, lat: f64, lon: f64) -> bool {
     hit
 }
 
-#[cfg(any(desktop, test))]
 fn parse_civil(xml: &str, place: &crate::geo::Municipality, lat: f64, lon: f64) -> Result<Vec<Alert>, String> {
     let doc = roxmltree::Document::parse(xml).map_err(|e| e.to_string())?;
     if doc.root_element().tag_name().name() != "feed" {
@@ -178,7 +172,7 @@ fn parse_civil(xml: &str, place: &crate::geo::Municipality, lat: f64, lon: f64) 
             text("areaDesc").to_string(),
             Alert {
                 key: format!("defesacivil:{}", text("identifier")),
-                source: "Defesa Civil",
+                source: "Defesa Civil".into(),
                 event,
                 level,
                 level_name: level_name.to_string(),
@@ -226,7 +220,7 @@ fn parse_inmet(body: &Value, ibge: &str) -> Option<Vec<Alert>> {
         let level_name = a["severidade"].as_str().unwrap_or("Aviso").to_string();
         let alert = Alert {
             key: format!("inmet:{}", a["id_aviso"]),
-            source: "INMET",
+            source: "INMET".into(),
             event: a["descricao"].as_str().unwrap_or("Aviso meteorológico").to_string(),
             level: match level_name.as_str() {
                 "Perigo Potencial" => 1,
@@ -276,7 +270,7 @@ fn parse_cemaden(body: &Value, ibge: &str) -> Option<Vec<Alert>> {
         };
         out.push(Alert {
             key: format!("cemaden:{}", a["cod_alerta"]),
-            source: "CEMADEN",
+            source: "CEMADEN".into(),
             event: event.to_string(),
             level: match level_name.as_str() {
                 "Moderado" => 1,
@@ -320,7 +314,7 @@ pub fn river_alert(river: &Value, cfg: &crate::config::RiverCfg, previous: u8, n
     let name = if cfg.river.is_empty() { &cfg.name } else { &cfg.river };
     Some(Alert {
         key: format!("rio:{}", cfg.code),
-        source: "ANA",
+        source: "ANA".into(),
         event: format!("{name} {event}"),
         level,
         level_name: level_name.to_string(),
@@ -331,12 +325,26 @@ pub fn river_alert(river: &Value, cfg: &crate::config::RiverCfg, previous: u8, n
     })
 }
 
-fn reading_ms(s: &str) -> Option<i64> {
+pub fn reading_ms(s: &str) -> Option<i64> {
     if let Ok(t) = chrono::DateTime::parse_from_rfc3339(s) {
         return Some(t.timestamp_millis());
     }
     let t = chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M:%S").ok()?;
     Some((t.and_utc().timestamp() + i64::from(BRT_SECS)) * 1000)
+}
+
+/// Alerta das cotas, com a gravidade anterior tirada do registro. Só com leituras em mãos: ao iniciar,
+/// o nível ainda não chegou, e apagar o registro repetiria a notificação a cada início do app.
+pub fn river_level(records: &mut Records, river: &Value, cfg: &crate::config::RiverCfg, now: i64) -> Option<Alert> {
+    if !river["readings"].is_array() {
+        return None;
+    }
+    let key = format!("rio:{}", cfg.code);
+    let alert = river_alert(river, cfg, records.get(&key).map_or(0, |x| x.level), now);
+    if alert.is_none() {
+        records.remove(&key);
+    }
+    alert
 }
 
 /// Junta as fontes: tira os vencidos e põe os mais graves (e depois os mais próximos) primeiro.
@@ -382,14 +390,15 @@ pub fn to_notify(records: &mut Records, alerts: &[Alert], min_level: u8, now: i6
     out
 }
 
+/// Dia e hora de Brasília.
+pub fn when(ms: i64) -> String {
+    chrono::DateTime::from_timestamp_millis(ms - i64::from(BRT_SECS) * 1000)
+        .map(|t| t.format("%d/%m %H:%M").to_string())
+        .unwrap_or_default()
+}
+
 /// Título e texto da notificação.
-#[cfg(any(desktop, test))]
 pub fn notification(a: &Alert, place: &str) -> (String, String) {
-    let when = |ms: i64| {
-        chrono::DateTime::from_timestamp_millis(ms - i64::from(BRT_SECS) * 1000)
-            .map(|t| t.format("%d/%m %H:%M").to_string())
-            .unwrap_or_default()
-    };
     let period = match (a.start, a.end) {
         (Some(s), Some(e)) => format!(", {} a {}", when(s), when(e)),
         _ => String::new(),
@@ -416,7 +425,7 @@ mod tests {
 
     fn alert(key: &str, level: u8) -> Alert {
         Alert {
-            key: key.into(), source: "INMET", event: "Tempestade".into(), level, level_name: "Perigo".into(),
+            key: key.into(), source: "INMET".into(), event: "Tempestade".into(), level, level_name: "Perigo".into(),
             start: None, end: None, description: String::new(), advice: vec![],
         }
     }

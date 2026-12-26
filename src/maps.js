@@ -6,7 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { h } from "./dom.js";
 import {
   MAP_ZOOM, project, unproject, tileList, mapScale, interpolate, colorAt, valueAt, infraredAt, rainText,
-  whereabouts, gradient, imageAge, TEMP_COLORS, IR_COLORS, SOIL_COLORS, RADAR_COLORS,
+  whereabouts, gradient, imageAge, olderImage, TEMP_COLORS, IR_COLORS, SOIL_COLORS, RADAR_COLORS,
 } from "./map-math.js";
 import "./radar.css";
 import "./maps.css";
@@ -50,6 +50,8 @@ const LAYERS = {
 /** Maior lado do mapa, em tiles: segura o número de imagens e de pontos num monitor muito largo. */
 const MAX_VIEW = 5;
 const SLOW_MS = 40000;
+/** A NASA anuncia o horário novo antes de publicar a imagem toda: quantas vezes voltar 10 min. */
+const MAX_BACK = 3;
 
 const clock = (unix) =>
   new Date(unix * 1000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -62,6 +64,7 @@ const clock = (unix) =>
 export function createMaps(card, data, fixed) {
   let layer = fixed?.layer ?? "radar";
   const infos = {}; // resposta do último pedido de cada mapa
+  const older = {}; // imagem anterior em uso, porque a anunciada veio incompleta: { from, info, back }
   let scene = null; // o que está na tela: { key, layer, place, map, layers, main, ... }
   let next = null; // cena nova do mesmo mapa, esperando as imagens para trocar
   let size = [366, 262];
@@ -72,7 +75,7 @@ export function createMaps(card, data, fixed) {
   let timer = null; // animação do radar
   let kind = "soil";
   let hour = 0; // hora escolhida na temperatura (unix); fora da lista = agora
-  let mouse = null; // posição do mouse sobre o mapa
+  let mouse = null; // posição do mouse ou do dedo sobre o mapa
 
   const scheme = matchMedia("(prefers-color-scheme: dark)");
   const isDark = () => (fixed ? fixed.style !== "Light" : scheme.matches);
@@ -80,6 +83,7 @@ export function createMaps(card, data, fixed) {
   const time = h("span", { class: "map-time", "aria-live": "polite" });
   const note = h("div", { class: "map-note", role: "status", hidden: true });
   const tip = h("div", { class: "map-tip", hidden: true });
+  const dot = h("div", { class: "map-dot", hidden: true }); // ponto tocado (o dedo não deixa cursor)
   const controls = h("div", { class: "map-controls" });
   const legend = h("div", { class: "map-legend" });
   const scale = h("span", { class: "radar-scale" });
@@ -96,6 +100,7 @@ export function createMaps(card, data, fixed) {
     stage,
     note,
     h("div", { class: "map-foot" }, h("div", { class: "map-left" }, legend, !fixed && controls), h("div", { class: "map-right" }, !fixed && scale, credit)),
+    dot,
     tip,
   );
   markTabs();
@@ -109,7 +114,9 @@ export function createMaps(card, data, fixed) {
   }
 
   function labelGrow(on) {
-    grow.replaceChildren(on ? "✕" : "⤢", h("span", {}, on ? " Fechar" : " Expandir"));
+    // Desenhado, não em texto: a seta "⤢" sai minúscula nas fontes do Android.
+    grow.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${on ? "M3 3l10 10M13 3L3 13" : "M9.5 2.5h4v4M13.5 2.5l-5 5M6.5 13.5h-4v-4M2.5 13.5l5-5"}"/></svg>`;
+    grow.append(h("span", {}, on ? "Fechar" : "Expandir"));
     grow.setAttribute("aria-label", on ? "Fechar" : "Expandir");
     grow.setAttribute("aria-expanded", String(on));
   }
@@ -151,7 +158,7 @@ export function createMaps(card, data, fixed) {
     try {
       const info = area ? await invoke("get_temperature", { area }) : await invoke("get_map", { layer: id });
       if (mine !== loadId || id !== layer) return;
-      infos[id] = info;
+      infos[id] = older[id] && older[id].from === info.time ? older[id].info : info;
       draw();
     } catch (e) {
       // Com uma imagem já na tela, ela continua ali: a hora ao lado mostra a idade.
@@ -178,6 +185,7 @@ export function createMaps(card, data, fixed) {
       img.onload = () => done((t.state = "ok"));
       img.onerror = () => {
         kept.delete(url);
+        img.style.visibility = "hidden"; // sem o ícone de imagem quebrada
         done((t.state = "fail"));
       };
     });
@@ -344,6 +352,12 @@ export function createMaps(card, data, fixed) {
     updateTime();
   }
 
+  function canGoBack() {
+    const info = infos[layer];
+    if (layer === "radar" || layer === "temp" || !info || !olderImage(info)) return false;
+    return older[layer]?.info !== info || older[layer].back < MAX_BACK;
+  }
+
   /** Espera as imagens do mapa e avisa o que faltou. */
   async function settle() {
     const mine = ++settleId;
@@ -352,17 +366,31 @@ export function createMaps(card, data, fixed) {
       // Sem piscar o aviso quando a imagem chega logo.
       const late = setTimeout(() => mine === settleId && !next && say("Carregando…"), 400);
       let slow;
-      await Promise.race([Promise.all(list.map((t) => t.done)), new Promise((r) => (slow = setTimeout(r, SLOW_MS)))]);
+      await Promise.race([
+        Promise.all(list.map((t) => t.done)),
+        new Promise((r) => (slow = setTimeout(r, SLOW_MS))),
+        // Faltou um pedaço e há imagem anterior: não espera o resto.
+        new Promise((r) => canGoBack() && list.forEach((t) => t.done.then((s) => s === "fail" && r()))),
+      ]);
       clearTimeout(late);
       clearTimeout(slow);
     }
     if (mine !== settleId) return;
+    if (list.some((t) => t.state === "fail") && canGoBack()) {
+      const { from, back } = older[layer] ?? {};
+      const again = from && infos[layer] === older[layer].info;
+      const info = olderImage(infos[layer]);
+      older[layer] = { from: again ? from : infos[layer].time, info, back: again ? back + 1 : 1 };
+      infos[layer] = info;
+      return draw();
+    }
     swap();
     showTip(); // o valor sob o mouse esperava a imagem
     const bad = list.filter((t) => t.state !== "ok");
     if (!bad.length) return say(null);
     const again = () => {
       for (const [url, t] of kept) if (t.state !== "ok") kept.delete(url);
+      delete older[layer];
       scene = null;
       load();
     };
@@ -548,7 +576,7 @@ export function createMaps(card, data, fixed) {
   }
 
   function showTip() {
-    tip.hidden = true;
+    tip.hidden = dot.hidden = true;
     if (!mouse || !scene?.layer) return;
     const box = scene.map.getBoundingClientRect();
     const dx = ((mouse.x - box.left) / box.width - 0.5) * view[0];
@@ -570,29 +598,53 @@ export function createMaps(card, data, fixed) {
     // Ao lado do mouse, sem sair do mapa.
     const area = stage.getBoundingClientRect();
     const [mx, my] = [mouse.x - area.left, mouse.y - area.top];
-    const left = mx + 16 + tip.offsetWidth > area.width - 6 ? mx - tip.offsetWidth - 12 : mx + 16;
-    const top = my + 18 + tip.offsetHeight > area.height - 6 ? my - tip.offsetHeight - 12 : my + 18;
+    const side = mx + 16 + tip.offsetWidth > area.width - 6 ? mx - tip.offsetWidth - 12 : mx + 16;
+    // No toque, centrado acima do ponto: embaixo o dedo cobriria o valor.
+    const left = mouse.touch ? Math.min(mx - tip.offsetWidth / 2, area.width - 6 - tip.offsetWidth) : side;
+    const above = my - tip.offsetHeight - (mouse.touch ? 18 : 12);
+    const top = (mouse.touch && above >= 6) || my + 18 + tip.offsetHeight > area.height - 6 ? above : my + 18;
     tip.style.left = `${stage.offsetLeft + Math.max(6, left)}px`;
     tip.style.top = `${stage.offsetTop + Math.max(6, top)}px`;
+    dot.hidden = !mouse.touch;
+    dot.style.left = `${stage.offsetLeft + mx}px`;
+    dot.style.top = `${stage.offsetTop + my}px`;
   }
 
-  stage.addEventListener("pointermove", (e) => {
+  function point(e) {
     const queued = mouse?.queued;
-    mouse = { x: e.clientX, y: e.clientY, queued: true };
+    mouse = { x: e.clientX, y: e.clientY, touch: e.pointerType === "touch", queued: true };
     if (queued) return;
     requestAnimationFrame(() => {
       if (mouse) mouse.queued = false;
       showTip();
     });
-  });
-  stage.addEventListener("pointerleave", () => {
+  }
+  function unpoint() {
+    if (!mouse) return;
     mouse = null;
     showTip();
-  });
+  }
+  stage.addEventListener("pointermove", point);
+  stage.addEventListener("pointerdown", point);
+  // Mouse: some ao sair do mapa. Dedo: fica até tocar em outro lugar ou rolar a página.
+  stage.addEventListener("pointerleave", (e) => e.pointerType !== "touch" && unpoint());
+  stage.addEventListener("pointercancel", unpoint);
+  document.addEventListener("pointerdown", (e) => !stage.contains(e.target) && unpoint());
+  addEventListener("scroll", () => mouse?.touch && unpoint(), { passive: true });
 
   // ---------- Expandir ----------
 
+  // No celular, expandir entra no histórico: o botão Voltar fecha o mapa em vez do app.
+  const mobile = document.documentElement.classList.contains("mobile");
+
   function expand(on = !card.classList.contains("map-expanded")) {
+    if (mobile && on) history.pushState({ map: true }, "");
+    if (mobile && !on && history.state?.map) return history.back(); // o popstate abaixo fecha
+    setExpanded(on);
+  }
+  if (mobile) addEventListener("popstate", () => card.classList.contains("map-expanded") && setExpanded(false));
+
+  function setExpanded(on) {
     card.classList.toggle("map-expanded", on);
     labelGrow(on);
     mouse = null;

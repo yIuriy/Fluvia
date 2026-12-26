@@ -13,3 +13,8 @@
 # Widget e worker do Fluvia (referenciados pelo manifesto e pelo WorkManager).
 -keep class com.appclima.desktop.FluviaWidget { *; }
 -keep class com.appclima.desktop.WidgetWorker { *; }
+
+# Funções em Rust chamadas por nome (AlertWork.kt).
+-keep class com.appclima.desktop.Background { *; }
+# Chamada pelo JavaScript do Painel (window.FluviaPower).
+-keep class com.appclima.desktop.PowerBridge { *; }

@@ -120,7 +120,7 @@ async fn place_name(lat: f64, lon: f64) -> Result<String, String> {
         .ok_or_else(|| "O local não tem nome no mapa.".into())
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Municipality {
     /// Código IBGE de 7 dígitos.
     pub ibge: String,

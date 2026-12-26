@@ -28,7 +28,8 @@ Todas são públicas e gratuitas, sem cadastro nem chave de API.
 - INMET e CEMADEN são filtrados pelo código IBGE do município. O CEMADEN monitora só parte dos municípios do país.
 - O CEMADEN não informa até quando o alerta vale: ele fica em vigor enquanto estiver na lista.
 - Se uma fonte cair, os alertas já obtidos dela continuam na tela por até 6 h, com o aviso da falha.
-- A lista da Defesa Civil é nacional e tem ~19 MB por consulta (~900 MB por dia com o PC ligado 24 h). Por isso fica fora do celular, pausa quando o Windows marca a conexão como limitada e pode ser desligada. Nada disso fica gravado no disco.
+- A lista da Defesa Civil é nacional e tem ~19 MB por consulta (~900 MB por dia com o PC ligado 24 h). Por isso pausa quando o Windows marca a conexão como limitada, no celular só é consultada no Wi-Fi e a cada 3 h, e pode ser desligada. A lista não fica gravada no disco; no celular, só os alertas do seu município.
+- No celular, com o app fechado, o INMET (~770 KB) é consultado a cada 1 h no Wi-Fi e a cada 3 h nos dados móveis; o CEMADEN e o rio, a cada 30 min.
 - Um alerta da Defesa Civil vale se citar o município ou se o ponto do local estiver dentro da área. Muitos cobrem só parte do município (ex.: a margem do rio), mas aparecem para o município todo, por segurança.
 
 ### ANA (nível do rio e chuva)

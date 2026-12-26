@@ -188,3 +188,10 @@ export function imageAge(time, now = Date.now()) {
   const ago = min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`;
   return `${at.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} · há ${ago}`;
 }
+
+/** Imagem de satélite 10 min mais velha que `info` ({ time, url }); null nas diárias. */
+export function olderImage(info) {
+  if (!info.time?.includes("T")) return null;
+  const time = new Date(Date.parse(info.time) - 6e5).toISOString().replace(".000Z", "Z");
+  return { ...info, time, url: info.url.replace(info.time, time) };
+}

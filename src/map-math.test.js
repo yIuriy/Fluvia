@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   TEMP_COLORS, IR_COLORS, SOIL_COLORS, RADAR_COLORS, colorAt, gradient, imageAge, infraredAt,
-  interpolate, project, tileList, unproject, valueAt, whereabouts,
+  interpolate, project, olderImage, tileList, unproject, valueAt, whereabouts,
 } from "./map-math.js";
 
 test("tiles cobrem a janela inteira", () => {
@@ -76,4 +76,10 @@ test("idade da imagem", () => {
   assert.equal(imageAge("2026-12-25", now), "25/12 · ontem");
   assert.match(imageAge(new Date(now - 55 * 6e4).toISOString(), now), /^15:05 · há 55 min$/);
   assert.match(imageAge(new Date(now - 125 * 6e4).toISOString(), now), / · há 2 h 5 min$/);
+});
+
+test("imagem anterior muda a hora e o endereço", () => {
+  const old = olderImage({ time: "2026-12-26T00:00:00Z", zoom: 6, url: "https://x/2026-12-26T00:00:00Z/{z}/{y}/{x}.png" });
+  assert.deepEqual(old, { time: "2026-12-25T23:50:00Z", zoom: 6, url: "https://x/2026-12-25T23:50:00Z/{z}/{y}/{x}.png" });
+  assert.equal(olderImage({ time: "2026-12-23", url: "" }), null);
 });
