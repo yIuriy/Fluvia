@@ -28,7 +28,9 @@ Tudo fica em `%APPDATA%\com.appclima.desktop\` (menu da bandeja › **Abrir past
     { "id": "forecast", "kind": "forecast", "enabled": true, "x": 40, "y": 210, "width": 240, "height": 220, "always_on_top": false, "days": 5 },
     { "id": "river", "kind": "river", "enabled": true, "x": 40, "y": 450, "width": 240, "height": 170, "always_on_top": false },
     { "id": "station", "kind": "station", "enabled": false, "x": 300, "y": 290, "width": 260, "height": 210, "always_on_top": false },
-    { "id": "radar", "kind": "radar", "enabled": false, "x": 300, "y": 40, "width": 280, "height": 230, "always_on_top": false }
+    { "id": "radar", "kind": "radar", "enabled": false, "x": 300, "y": 40, "width": 280, "height": 230, "always_on_top": false },
+    { "id": "alerts", "kind": "alerts", "enabled": false, "x": 300, "y": 520, "width": 280, "height": 180, "always_on_top": false },
+    { "id": "map-ir", "kind": "map", "layer": "ir", "enabled": false, "x": 600, "y": 40, "width": 280, "height": 290, "always_on_top": false }
   ]
 }
 ```
@@ -48,7 +50,7 @@ Tudo fica em `%APPDATA%\com.appclima.desktop\` (menu da bandeja › **Abrir past
 | `river` | Estação da ANA (código só com dígitos) e cotas opcionais em cm |
 | `widgets` | Uma janela por item; dá para repetir o mesmo `kind` com outro `id` |
 
-Campos extras de um widget são repassados ao frontend. Exemplos: `days` (previsão); `view` e `map_style` (radar, ver `src/widgets.js`).
+Campos extras de um widget são repassados ao frontend. Exemplos: `days` (previsão); `layer` (mapa: `ir`, `clouds`, `temp` ou `soil`); `view` e `map_style` (radar e mapas, ver `src/maps.js`).
 
 Widgets novos de versões futuras entram desligados em configs antigos.
 

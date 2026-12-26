@@ -8,7 +8,9 @@ Todas são públicas e gratuitas, sem cadastro nem chave de API.
 | Busca de cidades | Open-Meteo Geocoding | sob demanda |
 | Nível do rio | [ANA – telemetria](https://www.snirh.gov.br/hidrotelemetria/) (`telemetriaws1.ana.gov.br/ServiceANA.asmx`) | a cada `refresh_minutes` |
 | Radar | [RainViewer](https://www.rainviewer.com/api.html) | a cada `refresh_minutes` |
-| Mapa base do radar | Esri World Gray Canvas | – |
+| Infravermelho, nuvens e umidade do solo | [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/) (GOES-East e SMAP) | ao abrir o mapa |
+| Mapa de temperatura | Open-Meteo | ao abrir o mapa, uma vez por hora |
+| Mapa base, fronteiras e cidades | Esri World Gray Canvas e World Boundaries and Places | – |
 | Estação meteorológica (RS) | [Rede Hidrometeorológica da Defesa Civil RS](https://redehidrometeorologica.defesacivil.rs.gov.br/) | ao abrir a aba Estação |
 | Estação meteorológica (fora do RS) | METAR via [aviationweather.gov](https://aviationweather.gov/data/api/) + chuva da ANA | ao abrir a aba Estação |
 | Localização automática | Serviço de localização do Windows; se indisponível, [ipwho.is](https://ipwhois.io) (IP) | ao iniciar e a cada 6 h |
@@ -35,6 +37,18 @@ Todas são públicas e gratuitas, sem cadastro nem chave de API.
 - A lista de estações (~4 MB de XML) é baixada na primeira busca e fica em cache por 7 dias (`estacoes_ana_v2.json`).
 - Nem toda estação transmite sempre: a escolha automática testa as mais próximas até achar uma com leituras recentes.
 - Códigos que começam com `0` são estações só de chuva (pluviométricas).
+
+### Mapas de satélite (NASA GIBS)
+
+- A última imagem disponível vem do `DescribeDomains` de cada camada; as imagens são tiles WMTS em Web Mercator, sem chave.
+- GOES-East: a cada 10 min, com 35 a 70 min de atraso, e só cobre as Américas. SMAP L4: diária, com uns 3 dias de atraso.
+- A resposta proíbe cache no navegador; o Painel guarda na memória as imagens já baixadas enquanto a janela está aberta.
+- O valor sob o mouse vem da cor do pixel, desfeita pela tabela oficial de cores: erro de até 0,6 °C no infravermelho e 1 ponto na umidade. No radar, vale a tabela "Universal Blue" da RainViewer.
+- Ficaram de fora: temperatura do solo por satélite (não enxerga através das nuvens) e áreas alagadas (em dia nublado aparece vazio mesmo com enchente).
+
+### Mapa de temperatura (Open-Meteo)
+
+- Malha de pontos a cada ~70 km em volta do local; o valor entre os pontos é interpolado na tela. Expandir o mapa busca só os pontos que faltam, até 2000 por hora: a Open-Meteo conta cada ponto como uma consulta.
 
 ### Radar (RainViewer)
 

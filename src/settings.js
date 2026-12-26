@@ -1,6 +1,8 @@
 // Aba "Configurações" da janela principal.
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { h } from "./dom.js";
+import { credits } from "./credits.js";
 
 const THEMES = [
   ["padrao", "Pampa escuro (padrão)"],
@@ -13,22 +15,12 @@ const KIND_NAMES = {
   river: "Nível do rio",
   station: "Estação meteorológica",
   radar: "Radar",
+  alerts: "Alertas",
+  "map:ir": "Mapa: infravermelho",
+  "map:clouds": "Mapa: nuvens",
+  "map:temp": "Mapa: temperatura do solo",
+  "map:soil": "Mapa: umidade do solo",
 };
-
-/** Cria um elemento. Props `on*` viram listeners; filhos podem ser texto, nós ou arrays. */
-export function h(tag, props = {}, ...children) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
-    else if (k === "class") el.className = v;
-    else if (k === "value" || k === "checked" || k === "disabled") el[k] = v;
-    else if (v != null && v !== false) el.setAttribute(k, v === true ? "" : v);
-  }
-  for (const c of children.flat()) {
-    if (c != null && c !== false) el.append(c instanceof Node ? c : String(c));
-  }
-  return el;
-}
 
 const numOrNull = (s) => (s.trim() === "" || Number.isNaN(Number(s)) ? null : Number(s));
 
@@ -179,7 +171,7 @@ export async function buildSettings(root) {
         h(
           "div",
           { class: "widget-row" },
-          h("strong", {}, KIND_NAMES[w.kind] ?? w.kind),
+          h("strong", {}, KIND_NAMES[w.layer ? `${w.kind}:${w.layer}` : w.kind] ?? w.id),
           h(
             "label",
             {},
@@ -400,6 +392,7 @@ export async function buildSettings(root) {
         ),
     ),
     ),
+    credits(),
     h(
       "footer",
       {},

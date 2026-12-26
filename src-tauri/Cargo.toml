@@ -1,6 +1,6 @@
 [package]
 name = "appclima"
-version = "0.4.0"
+version = "0.5.0"
 description = "Widgets de clima e nível de rio para o desktop"
 edition = "2021"
 license = "MIT"
@@ -19,6 +19,8 @@ serde_json = "1"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 tokio = { version = "1", features = ["time", "macros"] }
 roxmltree = "0.20"
+# Abre os links de "Fontes e créditos" no navegador.
+tauri-plugin-opener = "2"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 
 # Só no desktop: bandeja, iniciar com o sistema, instância única e notificações de alerta.

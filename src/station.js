@@ -2,7 +2,7 @@
 // fora do alcance dela, observações do aeroporto mais próximo (METAR) e chuva medida pela ANA.
 // Busca os dados só quando a aba é aberta, ao trocar o período ou ao clicar em Atualizar.
 import { invoke } from "@tauri-apps/api/core";
-import { h } from "./settings.js";
+import { h } from "./dom.js";
 import { lineChart, legend, setDefaultChartWidth } from "./chart.js";
 
 const PERIODS = [

@@ -2,6 +2,7 @@ mod alerts;
 mod config;
 mod defesacivil;
 mod geo;
+mod maps;
 mod metar;
 mod net;
 mod river;
@@ -10,6 +11,7 @@ mod weather;
 use config::{Config, Location, RiverCfg};
 use serde_json::{json, Value};
 use std::{
+    collections::HashMap,
     fs,
     sync::Mutex,
     time::{Duration, Instant},
@@ -77,6 +79,10 @@ struct AppState {
     rain_station: Mutex<Option<(Location, river::Station)>>,
     /// Lista de estações da Defesa Civil RS (~300 KB): reaproveitada por 5 min.
     dc_stations: Mutex<Option<(Instant, Vec<Value>)>>,
+    /// Imagens de satélite já buscadas (camada → quando, para onde, dados), para trocar de mapa
+    /// sem novo pedido.
+    maps: Mutex<HashMap<String, (Instant, Location, Value)>>,
+    temps: Mutex<maps::Temps>,
     /// Último resultado do widget de estação (24 h).
     station: Mutex<Option<Value>>,
     alerts: Mutex<AlertState>,
@@ -119,6 +125,36 @@ fn get_river(state: tauri::State<AppState>) -> Option<Value> {
 #[tauri::command]
 fn get_radar(state: tauri::State<AppState>) -> Option<Value> {
     state.radar.lock().unwrap().clone()
+}
+
+/// Imagem mais recente de um mapa do Painel: "ir", "clouds" ou "soil".
+#[tauri::command]
+async fn get_map(app: AppHandle, layer: String) -> Result<Value, String> {
+    let state = app.state::<AppState>();
+    let loc = state.config.lock().unwrap().location.clone();
+    let cached = state
+        .maps
+        .lock()
+        .unwrap()
+        .get(&layer)
+        .filter(|(at, place, _)| {
+            at.elapsed() < Duration::from_secs(300) && place.lat == loc.lat && place.lon == loc.lon
+        })
+        .map(|(_, _, data)| data.clone());
+    if let Some(data) = cached {
+        return Ok(data);
+    }
+    let data = maps::image(&layer, &loc).await?;
+    state.maps.lock().unwrap().insert(layer, (Instant::now(), loc, data.clone()));
+    Ok(data)
+}
+
+/// Temperatura numa área do mapa: [x0, y0, x1, y1] em pontos da malha a partir do local.
+#[tauri::command]
+async fn get_temperature(app: AppHandle, area: [i32; 4]) -> Result<Value, String> {
+    let state = app.state::<AppState>();
+    let loc = state.config.lock().unwrap().location.clone();
+    maps::temperature(&state.temps, &loc, area).await
 }
 
 /// Botão "Detectar agora" das configurações: só devolve o local, quem salva é o formulário.
@@ -994,8 +1030,10 @@ pub fn run() {
     let builder = builder
         // Precisa ser o primeiro plugin: se o app já estiver aberto, a nova execução
         // só abre a janela do que está rodando e se encerra (sem widgets duplicados).
+        // Em outra tarefa: criar a janela dentro do aviso trava o app se ele ainda está iniciando.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            open_main(app, "painel");
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move { open_main(&app, "painel") });
         }))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
         .plugin(tauri_plugin_notification::init())
@@ -1004,11 +1042,14 @@ pub fn run() {
     let builder = builder.plugin(tauri_plugin_geolocation::init());
 
     builder
+        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             get_config,
             get_weather,
             get_river,
             get_radar,
+            get_map,
+            get_temperature,
             get_alerts,
             detect_location,
             refresh,
@@ -1041,6 +1082,8 @@ pub fn run() {
                 metar_station: Mutex::new(None),
                 rain_station: Mutex::new(None),
                 dc_stations: Mutex::new(None),
+                maps: Mutex::new(HashMap::new()),
+                temps: Default::default(),
                 station: Mutex::new(None),
                 alerts: Mutex::new(AlertState { records, ..Default::default() }),
                 alerts_busy: Default::default(),

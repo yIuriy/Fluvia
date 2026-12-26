@@ -21,6 +21,7 @@ O Fluvia é um app [Tauri v2](https://tauri.app): um processo Rust cuida da band
 | --- | --- |
 | `lib.rs` | Inicialização, bandeja, criação das janelas, comandos chamados pelo frontend, laço de atualização, localização e estação automáticas |
 | `config.rs` | Estrutura e leitura/gravação do `config.json` (campos desconhecidos dos widgets são preservados) |
+| `maps.rs` | Mapas do Painel: última imagem das camadas da NASA e malha de temperatura |
 | `weather.rs` | Open-Meteo (previsão, geocoding) e lista de quadros do RainViewer |
 | `river.rs` | ANA: lista de estações (com cache em disco), nível e chuva, estação mais próxima com dados |
 | `defesacivil.rs` | Defesa Civil RS: GraphQL com as consultas exatas em `defesacivil/*.graphql` |
@@ -50,10 +51,12 @@ Sem framework: módulos JS que geram HTML a partir dos dados.
 | Arquivo | Responsabilidade |
 | --- | --- |
 | `main.js` | Ponto de entrada; pelo rótulo da janela decide se é widget ou a janela principal |
-| `widgets.js` | Renderizadores de cada tipo de widget, inclusive o mapa do radar montado com tiles |
+| `widgets.js` | Renderizadores dos widgets de texto e gráfico; os de mapa usam `maps.js` e o de alertas, `alerts.js` |
+| `maps.js`, `map-math.js` | Mapas do Painel e dos widgets (expandir, valor sob o mouse); contas de tiles, cores e interpolação (testadas) |
+| `credits.js` | Seção "Fontes e créditos" de Configurações |
 | `chart.js` | Gráficos SVG com eixos (linhas e barras) e tooltip com o valor exato sob o mouse |
-| `app.js` | Janela principal: abas, painel, animação do radar, seletor de período do rio |
-| `alerts.js` | Faixa de alertas no topo do Painel |
+| `app.js` | Janela principal: abas, painel, seletor de período do rio |
+| `alerts.js` | Alertas: faixa no topo do Painel e widget |
 | `alert-groups.js` | Junta alertas do mesmo perigo (testes: `npm test`) |
 | `station.js` | Aba Estação (Defesa Civil ou METAR + ANA) |
 | `settings.js` | Aba Configurações |

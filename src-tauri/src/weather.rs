@@ -5,10 +5,10 @@ use serde_json::Value;
 
 const CURRENT: &str = "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m";
 const DAILY: &str = "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max";
-const OPEN_METEO: &str = "o serviço de previsão (Open-Meteo)";
+pub const OPEN_METEO: &str = "o serviço de previsão (Open-Meteo)";
 const RADAR: &str = "o serviço de radar (RainViewer)";
 
-async fn get_json(source: &str, url: &str) -> Result<Value, String> {
+pub async fn get_json(source: &str, url: &str) -> Result<Value, String> {
     let client = net::client(30);
     net::send(source, || client.get(url))
         .await?

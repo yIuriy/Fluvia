@@ -141,3 +141,13 @@
   border-top: 1px solid var(--s-border);
 }
 .settings .status { margin-right: auto; color: var(--s-muted); }
+
+/* Fontes e créditos: discreto, em duas colunas quando cabe. */
+.credits { grid-column: 1 / -1; font-size: 13px; }
+.credits dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 4px 28px; margin: 0; }
+.credits dl > div { display: flex; flex-wrap: wrap; gap: 0 8px; }
+.credits dt { color: var(--s-muted); }
+.credits dt::after { content: ":"; }
+.credits dd { margin: 0; }
+.credits p { margin: 8px 0 0; }
+.credits a { color: var(--s-accent); }

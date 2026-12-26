@@ -50,8 +50,10 @@ Tipos:
 | Nível do rio | Nível atual, tendência das últimas 6 h, gráfico e selo de alerta/inundação |
 | Estação meteorológica | Temperatura medida na estação mais próxima, sensação, umidade, vento, pressão, chuva em 24 h e gráfico de 24 h (vem desligado) |
 | Radar | Última imagem de radar num raio de ~150 km (vem desligado) |
+| Alertas | Os perigos graves em destaque, com o começo do texto; os outros, uma linha cada (vem desligado) |
+| Mapa: infravermelho, nuvens, temperatura do solo, umidade do solo | Um widget por mapa, com a mesma imagem do Painel (vêm desligados) |
 
-Nos mini-gráficos dos widgets (rio e estação), passe o mouse para ver a hora e o valor exato.
+Nos mini-gráficos dos widgets (rio e estação), passe o mouse para ver a hora e o valor exato. Nos mapas, o mouse mostra o valor e a distância do ponto.
 
 ## Janela principal
 
@@ -71,11 +73,16 @@ Em qualquer gráfico do Painel ou da Estação, passe o mouse para ver a hora e 
 
 Um resumo do que importa agora, abaixo dos alertas:
 
-Em tela cheia, o radar ocupa a metade direita e mostra uma região maior, e o gráfico do rio cresce e ganha datas embaixo. As abas Estação e Configurações também se dividem em colunas.
+Em tela cheia, o mapa ocupa a metade direita e mostra uma região maior, e o gráfico do rio cresce e ganha datas embaixo. As abas Estação e Configurações também se dividem em colunas.
 
 - **Clima:** temperatura de agora e a previsão da semana no mesmo cartão. A chance de chuva aparece a partir de 20%.
 - **Rio:** nível, tendência das últimas 6 h e gráfico. A lista no canto escolhe o período: 24 h, 48 h, 7 dias ou 30 dias (vale também para o widget). Mostra a mínima e a máxima do período e as cotas de alerta/inundação tracejadas, se configuradas.
-- **Radar:** chuva em volta do local; **▶ Animar 2 h** passa os quadros das últimas 2 h, um a cada 10 min.
+- **Mapa:** os botões trocam o que aparece em volta do local. Cada mapa só é baixado quando aberto, e a hora da imagem fica no canto. **⤢ Expandir** ocupa a janela toda e mostra uma região maior; Esc fecha. Com a janela estreita, a escolha do mapa vira uma lista. Passe o mouse para ver o valor e a distância de qualquer ponto.
+  - **Radar:** chuva, de garoa a muito forte. "Sem chuva no radar" também aparece onde nenhum radar alcança. **▶ Animar 2 h** passa os quadros das últimas 2 h, um a cada 10 min.
+  - **Infravermelho:** temperatura do topo das nuvens, a cada 10 min e com cerca de 1 h de atraso. Verde, amarelo e vermelho são nuvens altas e frias, típicas de tempestade; cinza é nuvem baixa ou céu limpo.
+  - **Nuvens:** imagem do satélite em cor real; à noite, uma composição com as luzes das cidades.
+  - **Temperatura:** do solo ou do ar, de agora até 24 h à frente. Vem de um modelo, não de medição: serve para ver a região, não a rua.
+  - **Umidade do solo:** quanto dos 5 cm de cima do solo é água. É diária, com uns 3 dias de atraso.
 
 ### Estação
 
@@ -92,6 +99,7 @@ No Rio Grande do Sul usa a rede da Defesa Civil; fora dela, o aeroporto mais pr�
 - **Local:** detectar automaticamente (Windows ou IP) ou buscar uma cidade pelo nome. Escolher à mão desliga a detecção.
 - **Rio:** usar automaticamente a estação mais próxima que esteja transmitindo (até 100 km) ou escolher numa lista. Opcional: cotas de alerta e de inundação em cm, divulgadas pelo SGB (sistema SACE) e pela Defesa Civil.
 - **Widgets:** ativo, sempre por cima, dias da previsão.
+- **Fontes e créditos:** de onde vem cada dado, com links, e o código no GitHub. O link no rodapé do Painel leva direto a ela.
 - **Geral:** tema, intervalo de atualização e iniciar com o Windows.
 
 Na primeira execução esta aba abre sozinha.

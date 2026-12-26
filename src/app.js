@@ -4,10 +4,12 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { renderers, riverChart } from "./widgets.js";
-import { buildSettings, h } from "./settings.js";
+import { buildSettings } from "./settings.js";
+import { h } from "./dom.js";
 import { createStationTab } from "./station.js";
 import { enableChartHover } from "./chart.js";
 import { renderAlerts } from "./alerts.js";
+import { createMaps } from "./maps.js";
 import "./settings.css";
 import "./app.css";
 
@@ -52,12 +54,8 @@ export async function startApp() {
   // O formulário é recriado quando o config muda por fora (ex.: localização automática),
   // para um "Salvar" não desfazer a mudança.
   let settingsStale = false;
-  function showTab(id) {
+  async function showTab(id) {
     if (!panels[id]) id = "painel";
-    if (id === "config" && settingsStale) {
-      settingsStale = false;
-      buildSettings(panels.config);
-    }
     if (id === "estacao" && stationStale) {
       stationStale = false;
       station.load();
@@ -65,6 +63,10 @@ export async function startApp() {
     for (const [key, panel] of Object.entries(panels)) {
       panel.hidden = key !== id;
       tabButtons[key].setAttribute("aria-selected", String(key === id));
+    }
+    if (id === "config" && settingsStale) {
+      settingsStale = false;
+      await buildSettings(panels.config);
     }
   }
   root.replaceChildren(
@@ -82,6 +84,14 @@ export async function startApp() {
   const alerts = h("section", { class: "alerts", "aria-label": "Alertas" });
   const updated = h("span", { class: "muted" });
   const refreshBtn = h("button", { type: "button" }, "Atualizar agora");
+  const creditsBtn = h("button", {
+    type: "button",
+    class: "credits-link",
+    onclick: async () => {
+      await showTab("config");
+      panels.config.querySelector(".credits")?.scrollIntoView({ block: "center" });
+    },
+  }, "Fontes e créditos");
   refreshBtn.addEventListener("click", async () => {
     refreshBtn.disabled = true;
     updated.textContent = "Atualizando…";
@@ -94,38 +104,21 @@ export async function startApp() {
   panels.painel.append(
     alerts,
     h("div", { class: "dash-grid" }, Object.values(cards)),
-    h("div", { class: "dash-footer" }, updated, refreshBtn),
+    h("div", { class: "dash-footer" }, updated, creditsBtn, refreshBtn),
   );
 
-  const dark = matchMedia("(prefers-color-scheme: dark)");
+  const maps = createMaps(cards.radar, data);
   function renderDash() {
     cards.overview.innerHTML = renderers.overview(data);
     cards.river.innerHTML = renderers.river({ ...data, widget: { full_chart: true } });
     addRiverControls();
     watchRiverChart();
     drawRiverChart();
-    drawRadar();
+    maps.update();
     updated.textContent = `Atualizado às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
   }
 
-  // ---------- Gráfico e radar no tamanho do cartão ----------
-  // A área do mapa segue o cartão: numa tela grande aparece mais região, não um mapa esticado.
-  let radarSize = [366, 262];
-  function drawRadar() {
-    stopRadar();
-    const { clientWidth: w, clientHeight: ht } = cards.radar;
-    if (w && ht) radarSize = [w, ht]; // aba escondida: mantém o último tamanho
-    const tile_px = Math.max(256, Math.min(420, radarSize[0] / 2));
-    const widget = {
-      view: radarSize.map((px) => px / tile_px),
-      tile_px,
-      cover: true,
-      all_frames: true,
-      map_style: dark.matches ? "Dark" : "Light",
-    };
-    cards.radar.innerHTML = renderers.radar({ ...data, widget });
-    addRadarControls();
-  }
+  // ---------- Gráfico e mapa no tamanho do cartão ----------
   function drawRiverChart() {
     const box = cards.river.querySelector(".river-chart");
     if (box?.clientWidth) {
@@ -137,10 +130,7 @@ export async function startApp() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       drawRiverChart();
-      // Diferença pequena o CSS resolve; animação em andamento não é interrompida.
-      const { clientWidth: w, clientHeight: ht } = cards.radar;
-      const changed = w && (Math.abs(w / radarSize[0] - 1) > 0.1 || Math.abs(ht / radarSize[1] - 1) > 0.1);
-      if (changed && !radarTimer) drawRadar();
+      maps.resize();
     }, 150);
   });
   onResize.observe(cards.radar);
@@ -173,53 +163,6 @@ export async function startApp() {
       }
     });
     cards.river.querySelector("header")?.append(select);
-  }
-
-  // ---------- Animação do radar (só no painel) ----------
-  let radarTimer = null;
-  function stopRadar() {
-    clearInterval(radarTimer);
-    radarTimer = null;
-  }
-  function addRadarControls() {
-    const frames = [...cards.radar.querySelectorAll(".radar-frame")];
-    const label = cards.radar.querySelector(".radar-time");
-    if (frames.length < 2 || !label) return;
-    let i = frames.length - 1;
-    const show = (k) => {
-      frames[i].classList.remove("on");
-      i = k;
-      frames[i].classList.add("on");
-      const t = new Date(Number(frames[i].dataset.time) * 1000);
-      label.textContent = t.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-    };
-    const btn = h("button", { type: "button", class: "radar-play" }, "▶ Animar 2 h");
-    btn.addEventListener("click", async () => {
-      if (radarTimer) {
-        stopRadar();
-        show(frames.length - 1);
-        btn.textContent = "▶ Animar 2 h";
-        return;
-      }
-      const waiting = [...cards.radar.querySelectorAll("img[data-src]")];
-      if (waiting.length) {
-        btn.disabled = true;
-        btn.textContent = "Carregando…";
-        const loaded = waiting.map((img) => new Promise((done) => (img.onload = img.onerror = done)));
-        for (const img of waiting) {
-          img.src = img.dataset.src;
-          img.removeAttribute("data-src");
-        }
-        // Com internet lenta, começa com o que já chegou.
-        await Promise.race([Promise.all(loaded), new Promise((done) => setTimeout(done, 12000))]);
-        if (!btn.isConnected) return; // o mapa foi redesenhado enquanto carregava
-        btn.disabled = false;
-      }
-      btn.textContent = "■ Parar";
-      show(0);
-      radarTimer = setInterval(() => show((i + 1) % frames.length), 600);
-    });
-    cards.radar.append(btn);
   }
 
   data.weather = await invoke("get_weather");

@@ -1,0 +1,170 @@
+/* Mapas (maps.js): cobrem o cartão todo (cortando as sobras); botões e textos ficam por cima. */
+.app .dash .card.widget-radar { padding: 0; }
+.dash .widget-radar {
+  container-type: size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  min-height: 360px;
+}
+/* Os mapas medem a própria área: no cartão estreito ela é menor que o cartão. */
+.map-stage { container-type: size; position: absolute; inset: 0; overflow: hidden; cursor: crosshair; }
+.map-stage .radar-map {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100cqw, 100cqh * var(--ratio));
+  aspect-ratio: var(--ratio);
+  transform: translate(-50%, -50%);
+  border-radius: 0;
+}
+/* Transparência na camada, não em cada imagem: senão as emendas aparecem como linhas. */
+.map-ir { opacity: 0.85; }
+.map-soil { opacity: 0.75; }
+.map-heat { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.88; }
+.map-borders { opacity: 0.8; }
+.map-head,
+.map-foot { position: absolute; left: 0; right: 0; display: flex; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; }
+/* O mapa vem depois no HTML: sem z-index ele cobriria os botões. */
+.map-head { z-index: 1; top: 0; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px; }
+/* Botões e hora na mesma sequência: a hora aproveita a sobra da última linha. */
+.map-head .periods { display: contents; }
+.map-foot { bottom: 0; align-items: flex-end; pointer-events: none; }
+.map-foot button, .map-foot input { pointer-events: auto; }
+.map-head .periods button { padding: 5px 11px; }
+.map-time, .map-legend, .map-right, .map-note, .map-value, .map-controls:has(input) {
+  background: color-mix(in srgb, var(--s-card) 88%, transparent);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.map-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.map-time { padding: 4px 9px; white-space: nowrap; }
+.map-time:empty, .map-value:empty { display: none; }
+.map-left { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.map-controls { display: flex; align-items: center; gap: 10px; }
+.map-controls:has(input) { padding: 6px 8px; }
+.map-controls .periods { flex-wrap: nowrap; }
+.map-controls input { width: clamp(80px, 26cqw, 220px); min-width: 0; accent-color: var(--s-accent); }
+.map-legend { width: clamp(150px, 42cqw, 260px); padding: 6px 16px 5px 12px; }
+.map-bar { height: 8px; border-radius: 4px; }
+.map-ends { display: flex; justify-content: space-between; margin-bottom: 3px; }
+.map-ticks { position: relative; height: 15px; font-size: 11px; }
+.map-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.map-ticks span:first-child { transform: none; }
+.map-right { position: relative; flex: none; max-width: 50%; padding: 22px 8px 5px; text-align: right; }
+.widget-radar .radar-scale {
+  left: auto;
+  right: 8px;
+  bottom: auto;
+  top: 14px;
+  width: calc(max(100cqw, 100cqh * var(--ratio)) * var(--part));
+  max-width: calc(100% - 16px);
+  border-color: var(--s-fg);
+  box-shadow: none;
+}
+.widget-radar .radar-scale::after { color: var(--s-fg); text-shadow: none; bottom: 4px; }
+.map-right .radar-credit { position: static; font-size: 10px; color: var(--s-fg); text-shadow: none; }
+.map-value {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, 9px);
+  padding: 1px 7px;
+  font-size: 14px;
+}
+.map-note {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  max-width: 85%;
+  padding: 8px 14px;
+  font-size: 13px;
+  text-align: center;
+}
+.map-note[hidden], .map-legend[hidden] { display: none; }
+.map-note button, .map-btn, .dash .radar-play {
+  font: inherit;
+  color: inherit;
+  background: var(--s-bg);
+  border: 1px solid var(--s-border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.map-note button { margin-left: 10px; }
+.map-btn { font-size: 12px; }
+.map-tip {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  display: grid;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--s-border);
+  background: var(--s-card);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.map-tip b { font-size: 14px; }
+.map-tip[hidden] { display: none; }
+.map-pin { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.map-pin .radar-pin { left: 0; top: 0; }
+/* Mapa expandido: cobre a janela toda, inclusive as abas. */
+.app .dash .card.widget-radar.map-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+html:has(.dash:not([hidden]) .map-expanded) { overflow: hidden; }
+/* Cartão estreito: nada por cima do mapa. Controles numa faixa em cima, legenda e créditos embaixo. */
+.app .map-list { display: none; }
+@container (max-width: 600px) {
+  .map-head, .map-foot { position: static; flex: none; padding: 10px 12px; }
+  .map-head { flex-wrap: nowrap; gap: 8px; }
+  .map-head .periods, .map-btn span, .widget-radar .radar-scale { display: none; }
+  .app .map-list { display: block; min-width: 0; }
+  .map-actions { gap: 8px; min-width: 0; }
+  .map-stage { position: relative; inset: auto; flex: 1; min-height: 0; }
+  .map-foot { flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .map-left { display: contents; }
+  .map-legend { width: auto; flex: 1 0 100%; box-sizing: border-box; }
+  .map-ticks .map-end { transform: translateX(-100%); }
+  .map-controls:has(input) { flex: 1 0 100%; box-sizing: border-box; }
+  .map-controls input { flex: 1; width: auto; }
+  .map-right { max-width: 100%; margin-left: auto; }
+  .map-time, .map-legend, .map-right, .map-controls:has(input) { background: none; padding: 0; }
+}
+@media (max-width: 640px) {
+  .dash .widget-radar { min-height: 420px; }
+}
+
+/* Widget: título e hora em cima, mapa, legenda e créditos. A altura segue a largura da janela. */
+.widget-window .widget-map { position: relative; }
+.widget-map .map-head, .widget-map .map-foot { position: static; padding: 0; }
+.widget-map .map-head { flex-wrap: nowrap; justify-content: space-between; }
+.widget-map .map-stage { position: relative; inset: auto; flex: none; width: 100%; aspect-ratio: 1.2 / 0.85; border-radius: 8px; }
+.widget-map .map-foot { container-type: inline-size; flex-direction: column; align-items: stretch; gap: 4px; }
+.widget-map .map-left { align-items: stretch; }
+.widget-map .map-legend { width: auto; font-size: 11px; }
+.widget-map .map-ticks { height: 13px; font-size: 10px; }
+.widget-map .map-ticks .map-end { transform: translateX(-100%); }
+.widget-map .map-right { max-width: 100%; }
+.widget-map .map-right .radar-credit { font-size: 8px; color: var(--muted); }
+.widget-map .map-time, .widget-map .map-legend, .widget-map .map-right { background: none; padding: 0; }
+.widget-map .map-time { font-size: 11px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.widget-map .place { white-space: nowrap; }
+.widget-map .map-tip { padding: 4px 8px; font-size: 11px; backdrop-filter: blur(8px); }
+.widget-map .map-tip b { font-size: 12px; }
+.widget-map .map-note { font-size: 12px; }
+/* Widget bem estreito: um número sim, outro não. */
+@container (max-width: 220px) {
+  .widget-map .map-ticks span:nth-child(even):not(:last-child) { display: none; }
+}

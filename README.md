@@ -1,6 +1,6 @@
 # Fluvia
 
-Widgets leves de clima, nível de rio e radar para a área de trabalho do Windows, com dados públicos e gratuitos (Open-Meteo, ANA, Defesa Civil RS, RainViewer).
+Widgets leves de clima, nível de rio e radar para a área de trabalho do Windows, com dados públicos e gratuitos (Open-Meteo, ANA, Defesa Civil RS, RainViewer, NASA).
 
 Antes se chamava AppClima (até a v0.1.0).
 
@@ -8,12 +8,12 @@ Antes se chamava AppClima (até a v0.1.0).
 
 ## Recursos
 
-- **Widgets** transparentes presos à área de trabalho: temperatura agora, previsão, nível do rio, estação meteorológica e radar. Arraste para onde quiser; o × remove.
-- **Painel** que resume tudo numa tela: alertas, clima e semana, gráfico do rio de 24 h a 30 dias e radar animado das últimas 2 h.
+- **Widgets** transparentes presos à área de trabalho: temperatura agora, previsão, nível do rio, estação meteorológica, alertas, radar e outros quatro mapas. Arraste para onde quiser; o × remove.
+- **Painel** que resume tudo numa tela: alertas, clima e semana, gráfico do rio de 24 h a 30 dias e mapa da região com radar animado, infravermelho, nuvens, temperatura e umidade do solo, que pode ser expandido e mostra o valor de cada ponto.
 - **Estação**: dados da estação meteorológica automática mais próxima (temperatura, umidade, pressão, vento, chuva) com gráficos.
 - **Alertas** do INMET, do CEMADEN e da Defesa Civil para o seu município, com notificação do Windows (não substituem os avisos oficiais por SMS).
 - **Automático**: detecta sua localização e escolhe a estação de nível de rio mais próxima que esteja transmitindo.
-- **Leve**: instalador de ~2 MB, fica na bandeja do sistema; todas as janelas dividem um único processo de renderização e a janela principal só existe enquanto está aberta.
+- **Leve**: instalador de ~2,5 MB, fica na bandeja do sistema; todas as janelas dividem um único processo de renderização e a janela principal só existe enquanto está aberta.
 - **Gráficos interativos**: passe o mouse para ver a hora e o valor exato.
 - **Personalizável**: temas, CSS próprio e `config.json` editável.
 
@@ -29,7 +29,7 @@ Baixe na página de [Releases](https://github.com/yIuriy/Fluvia/releases/latest)
 
 **Windows:** `Fluvia_x.y.z_x64-setup.exe`, sem precisar de administrador. O instalador não é assinado digitalmente: o Windows SmartScreen vai avisar. Clique em **Mais informações › Executar assim mesmo**. Requer Windows 10/11 (64 bits) com WebView2, que já vem no Windows 11.
 
-**Android:** a versão mais recente é a 0.3.0, sem os alertas: [`Fluvia_0.3.0_android.apk`](https://github.com/yIuriy/Fluvia/releases/tag/v0.3.0) (Android 7 ou mais novo, celulares 64 bits). Abra o arquivo no celular, permita a instalação pelo app de onde ele veio (Chrome, WhatsApp, Arquivos) e toque em **Instalar**. No celular o app abre direto no Painel, com as abas Estação e Configurações, e tem 5 widgets de tela inicial: resumo (temperatura e rio), previsão da semana, rio com gráfico, estação meteorológica e radar.
+**Android:** a versão mais recente é a 0.3.0, sem os alertas e os mapas novos: [`Fluvia_0.3.0_android.apk`](https://github.com/yIuriy/Fluvia/releases/tag/v0.3.0) (Android 7 ou mais novo, celulares 64 bits). Abra o arquivo no celular, permita a instalação pelo app de onde ele veio (Chrome, WhatsApp, Arquivos) e toque em **Instalar**. No celular o app abre direto no Painel, com as abas Estação e Configurações, e tem 5 widgets de tela inicial: resumo (temperatura e rio), previsão da semana, rio com gráfico, estação meteorológica e radar.
 
 ## Compilar
 

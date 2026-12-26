@@ -93,6 +93,17 @@ impl Default for Config {
     fn default() -> Self {
         let mut forecast_extra = Map::new();
         forecast_extra.insert("days".into(), Value::from(5));
+        let map = |layer: &str, x: f64, y: f64| WidgetCfg {
+            id: format!("map-{layer}"),
+            kind: "map".into(),
+            enabled: false,
+            x,
+            y,
+            width: 280.0,
+            height: 290.0,
+            extra: Map::from_iter([("layer".into(), Value::from(layer))]),
+            ..Default::default()
+        };
         Self {
             location: Location {
                 name: "Porto Alegre".into(),
@@ -150,6 +161,20 @@ impl Default for Config {
                     height: 230.0,
                     ..Default::default()
                 },
+                WidgetCfg {
+                    id: "alerts".into(),
+                    kind: "alerts".into(),
+                    enabled: false,
+                    x: 300.0,
+                    y: 520.0,
+                    width: 280.0,
+                    height: 180.0,
+                    ..Default::default()
+                },
+                map("ir", 600.0, 40.0),
+                map("clouds", 600.0, 350.0),
+                map("temp", 900.0, 40.0),
+                map("soil", 900.0, 350.0),
             ],
             river: None,
         }
