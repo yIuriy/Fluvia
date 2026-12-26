@@ -253,6 +253,17 @@ export async function buildSettings(root) {
 
   // ---------- Rodapé ----------
   const status = h("span", { class: "status" });
+  const notifySelect = h(
+    "select",
+    { onchange: (e) => (draft.alerts_notify_level = Number(e.target.value)) },
+    [
+      [1, "Atenção (todos)"],
+      [2, "Perigo"],
+      [3, "Grande perigo"],
+      [0, "Não notificar"],
+    ].map(([v, name]) => h("option", { value: String(v), selected: v === draft.alerts_notify_level }, name)),
+  );
+
   async function save() {
     status.textContent = "Salvando…";
     try {
@@ -265,7 +276,9 @@ export async function buildSettings(root) {
 
   // replaceChildren é do DOM: tira os itens desligados (false) antes, senão viram texto.
   const parts = (...items) => items.filter(Boolean);
+  // Duas colunas em janela larga (settings.css); numa estreita, uma embaixo da outra.
   root.replaceChildren(...parts(
+    h("div", { class: "settings-col" },
     h(
       "section",
       {},
@@ -312,6 +325,39 @@ export async function buildSettings(root) {
         "As cotas de cada estação são divulgadas pelo SGB (sistema SACE) e pela Defesa Civil. Deixe em branco se não souber.",
       ),
     ),
+    h(
+      "section",
+      {},
+      h("h2", {}, "Alertas"),
+      h(
+        "label",
+        {},
+        h("input", { type: "checkbox", checked: draft.alerts_enabled, onchange: (e) => (draft.alerts_enabled = e.target.checked) }),
+        "Mostrar alertas para o município (INMET e CEMADEN)",
+      ),
+      !mobile &&
+        h(
+          "label",
+          {},
+          h("input", {
+            type: "checkbox",
+            checked: draft.alerts_civil_defense,
+            onchange: (e) => (draft.alerts_civil_defense = e.target.checked),
+          }),
+          "Incluir os alertas da Defesa Civil (~19 MB de internet por consulta; pausa em conexão limitada)",
+        ),
+      !mobile && h("label", { class: "field" }, "Notificar a partir de", notifySelect),
+      h(
+        "p",
+        { class: "muted small" },
+        mobile
+          ? "Os alertas aparecem no Painel enquanto o app está aberto."
+          : "As notificações só chegam com o Fluvia aberto ou na bandeja. Para não perder nenhuma, ligue “Iniciar com o Windows” em Geral.",
+        " As cotas do rio, se preenchidas, também geram alerta. Isto não substitui os avisos oficiais: envie seu CEP por SMS para 40199 e receba os da Defesa Civil.",
+      ),
+    ),
+    ),
+    h("div", { class: "settings-col" },
     // Widgets de área de trabalho, tema deles, iniciar com o Windows e "Fechar" só existem no PC.
     !mobile && h("section", {}, h("h2", {}, "Widgets"), widgetList),
     mobile &&
@@ -352,6 +398,7 @@ export async function buildSettings(root) {
           h("input", { type: "checkbox", checked: draft.autostart, onchange: (e) => (draft.autostart = e.target.checked) }),
           "Iniciar com o Windows",
         ),
+    ),
     ),
     h(
       "footer",

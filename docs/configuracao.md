@@ -10,6 +10,9 @@ Tudo fica em `%APPDATA%\com.appclima.desktop\` (menu da bandeja › **Abrir past
   "auto_location": true,
   "auto_station": true,
   "river_hours": 48,
+  "alerts_enabled": true,
+  "alerts_civil_defense": true,
+  "alerts_notify_level": 2,
   "refresh_minutes": 30,
   "theme": "padrao",
   "autostart": false,
@@ -36,6 +39,9 @@ Tudo fica em `%APPDATA%\com.appclima.desktop\` (menu da bandeja › **Abrir past
 | `auto_location` | Detecta o local ao iniciar e a cada 6 h; só troca se mudou mais de 5 km |
 | `auto_station` | Escolhe a estação de nível mais próxima (até 100 km) que esteja transmitindo |
 | `river_hours` | Período do gráfico do rio, em horas (6 a 720) |
+| `alerts_enabled` | Verifica alertas do INMET e do CEMADEN a cada 30 min |
+| `alerts_civil_defense` | Inclui os alertas da Defesa Civil (só no PC, ~19 MB por consulta) |
+| `alerts_notify_level` | Gravidade mínima para notificar no PC: 1 atenção, 2 perigo, 3 grande perigo, 0 não notifica |
 | `refresh_minutes` | Intervalo de atualização (mínimo 5) |
 | `theme` | Arquivo em `public/themes/` sem `.css`: `padrao` (Pampa escuro), `claro` (Pampa claro), `classico` (visual da v0.1) |
 | `autostart` | Inicia junto com o Windows |

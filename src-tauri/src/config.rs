@@ -17,6 +17,12 @@ pub struct Config {
     pub river_hours: u64,
     /// Opacidade do fundo do widget de tela inicial do Android (0 a 100). Lida pelo widget nativo.
     pub widget_opacity: u8,
+    /// Verifica alertas do INMET e do CEMADEN para o município.
+    pub alerts_enabled: bool,
+    /// Inclui os alertas da Defesa Civil (só no PC: ~19 MB por consulta).
+    pub alerts_civil_defense: bool,
+    /// Gravidade mínima para notificar: 1 atenção, 2 perigo, 3 grande perigo, 0 = não notificar.
+    pub alerts_notify_level: u8,
     /// Intervalo de atualização dos dados, em minutos (mínimo 5).
     pub refresh_minutes: u64,
     /// Nome de um arquivo em `public/themes/` sem a extensão `.css`.
@@ -97,6 +103,9 @@ impl Default for Config {
             auto_station: true,
             river_hours: 48,
             widget_opacity: 55,
+            alerts_enabled: true,
+            alerts_civil_defense: true,
+            alerts_notify_level: 2,
             refresh_minutes: 30,
             theme: "padrao".into(),
             autostart: false,

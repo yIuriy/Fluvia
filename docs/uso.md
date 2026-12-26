@@ -57,15 +57,25 @@ Nos mini-gráficos dos widgets (rio e estação), passe o mouse para ver a hora 
 
 A janela é criada só quando aberta e destruída ao fechar, para não ocupar memória.
 
+### Alertas
+
+O topo do Painel mostra os avisos do INMET (tempestade, chuva, calor, baixa umidade) do CEMADEN (inundação, deslizamento) e, no PC, da Defesa Civil, para o seu município, dos mais graves aos mais leves. Cada alerta tem seu cartão, com a cor da gravidade: amarelo, laranja ou vermelho. Todo perigo grave fica sempre visível; os alertas repetidos do mesmo perigo e os de atenção ficam em **Mais N alertas**. As cotas do rio, se preenchidas nas Configurações, também geram alerta.
+
+No PC, o Windows notifica cada alerta uma vez, e de novo só se ele piorar. A gravidade mínima fica em **Configurações › Alertas** (padrão: Perigo). A verificação roda ao iniciar e a cada 30 min, com a janela aberta ou só com o Fluvia na bandeja; para não perder avisos, ligue **Iniciar com o Windows**. O modo Não perturbe do Windows pode esconder a notificação, mas o alerta continua no Painel. No celular os alertas aparecem só no Painel.
+
+**Não substitui os avisos oficiais:** envie seu CEP por SMS para 40199 e receba os alertas da Defesa Civil no celular.
+
 Em qualquer gráfico do Painel ou da Estação, passe o mouse para ver a hora e o valor exato de cada série naquele ponto.
 
 ### Painel
 
-As mesmas informações dos widgets, maiores:
+Um resumo do que importa agora, abaixo dos alertas:
 
-- **Rio:** botões **24 h · 48 h · 7 dias · 30 dias** escolhem o período do gráfico (vale também para o widget). Mostra mínima, máxima e variação no período e as cotas de alerta/inundação tracejadas, se configuradas.
-- **Radar:** mapa mais largo e botão **▶ Animar últimas 2 h** (quadros a cada 10 min).
-- **Previsão:** semana inteira.
+Em tela cheia, o radar ocupa a metade direita e mostra uma região maior, e o gráfico do rio cresce e ganha datas embaixo. As abas Estação e Configurações também se dividem em colunas.
+
+- **Clima:** temperatura de agora e a previsão da semana no mesmo cartão. A chance de chuva aparece a partir de 20%.
+- **Rio:** nível, tendência das últimas 6 h e gráfico. A lista no canto escolhe o período: 24 h, 48 h, 7 dias ou 30 dias (vale também para o widget). Mostra a mínima e a máxima do período e as cotas de alerta/inundação tracejadas, se configuradas.
+- **Radar:** chuva em volta do local; **▶ Animar 2 h** passa os quadros das últimas 2 h, um a cada 10 min.
 
 ### Estação
 

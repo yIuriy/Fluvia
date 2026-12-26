@@ -120,6 +120,70 @@ async fn place_name(lat: f64, lon: f64) -> Result<String, String> {
         .ok_or_else(|| "O local não tem nome no mapa.".into())
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct Municipality {
+    /// Código IBGE de 7 dígitos.
+    pub ibge: String,
+    pub name: String,
+    /// Sigla do estado.
+    pub uf: String,
+}
+
+/// Município nas coordenadas. `Ok(None)` = fora do Brasil.
+pub async fn municipality(lat: f64, lon: f64) -> Result<Option<Municipality>, String> {
+    let url = reqwest::Url::parse_with_params(
+        "https://nominatim.openstreetmap.org/reverse",
+        &[
+            ("format", "jsonv2"),
+            ("zoom", "10"),
+            ("extratags", "1"),
+            ("accept-language", "pt"),
+            ("lat", &lat.to_string()),
+            ("lon", &lon.to_string()),
+        ],
+    )
+    .map_err(|e| e.to_string())?;
+    let body = get_json("o serviço de mapas (OpenStreetMap)", url).await?;
+    parse_municipality(&body)
+}
+
+fn parse_municipality(body: &Value) -> Result<Option<Municipality>, String> {
+    if body["address"]["country_code"].as_str().is_some_and(|c| c != "br") {
+        return Ok(None);
+    }
+    // Distritos (ex.: Brasília) vêm com 11 dígitos; os 7 primeiros são o município.
+    body["extratags"]["IBGE:GEOCODIGO"]
+        .as_str()
+        .and_then(|c| c.get(..7))
+        .filter(|c| c.bytes().all(|b| b.is_ascii_digit()))
+        .map(|c| {
+            let uf = body["address"]["ISO3166-2-lvl4"].as_str().and_then(|s| s.strip_prefix("BR-"));
+            Some(Municipality {
+                ibge: c.to_string(),
+                name: body["name"].as_str().unwrap_or_default().to_string(),
+                uf: uf.unwrap_or_default().to_string(),
+            })
+        })
+        .ok_or_else(|| "Não foi possível identificar o município do local.".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn codigo_do_municipio() {
+        let body = |cc: &str, code: Value| json!({ "name": "X", "address": { "country_code": cc, "ISO3166-2-lvl4": "BR-RS" }, "extratags": { "IBGE:GEOCODIGO": code } });
+        let m = |ibge: &str| Ok(Some(Municipality { ibge: ibge.into(), name: "X".into(), uf: "RS".into() }));
+        assert_eq!(parse_municipality(&body("br", json!("4314407"))), m("4314407"));
+        assert_eq!(parse_municipality(&body("br", json!("53001080506"))), m("5300108"));
+        assert_eq!(parse_municipality(&body("uy", Value::Null)), Ok(None));
+        assert!(parse_municipality(&body("br", Value::Null)).is_err());
+        assert!(parse_municipality(&json!({ "error": "Unable to geocode" })).is_err());
+    }
+}
+
 async fn ip_location() -> Result<Location, String> {
     let url = reqwest::Url::parse("https://ipwho.is/?fields=success,city,latitude,longitude")
         .map_err(|e| e.to_string())?;

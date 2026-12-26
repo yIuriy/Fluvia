@@ -1,6 +1,6 @@
 /* Janela principal: abas e painel. As cores vêm das variáveis --s-* de settings.css. */
 .app {
-  max-width: 900px;
+  max-width: 1800px;
   margin: 0 auto;
   padding: 0 16px 24px;
 }
@@ -33,7 +33,7 @@
 [hidden] { display: none !important; }
 
 /* Na aba de configurações o rodapé fixo cobre o fim da página: espaço extra. */
-.app .settings { padding: 0 0 80px; max-width: none; }
+.app .settings { padding: 0 0 80px; max-width: 1300px; }
 
 /* ---------- Painel ---------- */
 .dash {
@@ -47,10 +47,60 @@
   flex-direction: column;
   gap: 12px;
 }
+/* Alertas: a faixa lateral mostra a gravidade; o nome dela vem escrito, não só na cor. */
+.alerts { display: flex; flex-direction: column; gap: 8px; }
+.alerts p { margin: 0; }
+.alert {
+  background: color-mix(in srgb, var(--level) 14%, var(--s-card));
+  border: 1px solid color-mix(in srgb, var(--level) 45%, var(--s-border));
+  border-left: 6px solid var(--level);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.level-1 { --level: #d9a400; }
+.level-2 { --level: #e8700a; }
+.level-3 { --level: #d3202f; }
+.alert header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.alert h2 { font: 600 17px var(--s-display); margin: 0; }
+.alert-level {
+  background: var(--level);
+  color: #1b1405;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.level-3 .alert-level { color: #fff; }
+.alerts summary { cursor: pointer; font-weight: 600; }
+/* Lista recolhida: um ponto na cor de cada alerta, para ver a gravidade sem abrir. */
+.alert-rest > summary { padding: 4px 2px; }
+.alert-rest > .alert { margin-top: 8px; }
+.alert-others b { font-weight: 600; }
+.alert-dot { display: inline-block; margin-left: 14px; font-weight: 400; color: var(--s-muted); }
+.alert-dot::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--level);
+}
+.alert-when, .alert-note { color: var(--s-muted); font-size: 13px; }
+.alert-note.error { color: var(--s-error); }
+.alert ul { margin: 4px 0 0; padding-left: 20px; }
+
 .dash-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+@media (max-width: 620px) {
+  .dash-grid { grid-template-columns: minmax(0, 1fr); }
 }
 .dash .card {
   background: var(--s-card);
@@ -62,10 +112,73 @@
   gap: 8px;
   min-width: 0;
 }
-.dash .widget-forecast,
-.dash .widget-radar { grid-column: 1 / -1; }
+.dash .widget-overview {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+}
+.river-chart { position: relative; height: 92px; }
+.river-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.now { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.week {
+  flex: 1 1 340px;
+  min-width: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.week li { display: grid; gap: 3px; justify-items: center; }
+.week .icon { font-size: 21px; }
+.week .muted { font-size: 13px; }
+.week .rain { color: var(--s-chart); font-size: 12px; min-height: 15px; }
+.dash header select {
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  background: var(--s-bg);
+  border: 1px solid var(--s-border);
+  border-radius: 6px;
+  padding: 3px 6px;
+}
+/* Radar: o mapa cobre o cartão todo (cortando as sobras) e os textos ficam por cima. */
+.app .dash .card.widget-radar { padding: 0; }
+.widget-radar > p { margin: auto; }
+.dash .widget-radar {
+  container-type: size;
+  position: relative;
+  overflow: hidden;
+  min-height: 250px;
+}
+.widget-radar .radar-map {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100cqw, 100cqh * var(--ratio));
+  aspect-ratio: var(--ratio);
+  transform: translate(-50%, -50%);
+  border-radius: 0;
+}
+.widget-radar header {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 12px 16px 26px;
+  background: linear-gradient(color-mix(in srgb, var(--s-card) 90%, transparent), transparent);
+}
+.widget-radar header .muted { color: var(--s-fg); }
+/* Mapa claro no tema claro: textos na cor do tema, não em branco. */
+.widget-radar .radar-scale { border-color: var(--s-fg); box-shadow: none; }
+.widget-radar .radar-scale::after,
+.widget-radar .radar-credit { color: var(--s-fg); text-shadow: 0 0 3px var(--s-card), 0 0 3px var(--s-card); }
+.widget-radar .radar-scale { left: auto; right: 10px; bottom: 26px; width: calc(max(100cqw, 100cqh * var(--ratio)) * var(--part)); }
+.widget-radar .radar-credit { right: 10px; bottom: 8px; font-size: 10px; }
 .dash .radar-play {
-  align-self: flex-start;
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
   font: inherit;
   color: inherit;
   background: var(--s-bg);
@@ -142,6 +255,7 @@
 .chart text { fill: var(--s-muted); font-size: 11px; font-family: inherit; }
 .chart .grid { stroke: var(--s-border); stroke-width: 1; }
 .chart .line { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.chart .area { fill: var(--c); fill-opacity: 0.18; }
 .chart .mark { stroke-width: 1; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
 .chart .mark.warn { stroke: #e08a00; }
 .chart .mark.danger { stroke: #e53935; }
@@ -211,6 +325,48 @@
 /* Gráficos: arrastar na horizontal mostra o valor; na vertical, rola a página. */
 .chart { touch-action: pan-y; }
 
+/* ---------- Janela larga (monitor em tela cheia) ----------
+   Painel: informações à esquerda e radar ocupando a metade direita, até o fim da janela. */
+.station .charts, .station .tile-groups { display: grid; gap: 10px 24px; }
+.station .charts > div, .station .tile-groups > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+@media (min-width: 1100px) {
+  .app { padding: 0 24px 20px; }
+  .dash {
+    --temp-size: 68px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto minmax(300px, 1fr) auto;
+    grid-template-areas: "alerts radar" "overview radar" "river radar" "footer footer";
+    min-height: calc(100vh - 85px); /* abas em cima e margem embaixo */
+  }
+  .dash-grid { display: contents; }
+  .dash .alerts { grid-area: alerts; }
+  /* Sem a faixa de alertas (desligada), a linha some, mas o espaço dela não. */
+  .dash .alerts[hidden] + .dash-grid .widget-overview { grid-row: 1 / 3; }
+  .dash .widget-overview { grid-area: overview; }
+  .dash .widget-river { grid-area: river; }
+  /* Se a coluna da esquerda passar da janela, o radar fica parado enquanto ela rola. */
+  .dash .widget-radar {
+    grid-area: radar;
+    align-self: start;
+    position: sticky;
+    top: 63px;
+    height: calc(100vh - 130px);
+    min-height: 340px;
+  }
+  .dash-footer { grid-area: footer; }
+  .dash .river-chart { flex: 1; height: auto; min-height: 110px; }
+  .week .icon { font-size: 26px; }
+  .week b { font-size: 16px; }
+  .station .charts, .station .tile-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+}
+@media (min-width: 1600px) {
+  .app { font-size: 15px; }
+  .station .charts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .station .charts.pair { grid-template-columns: 1fr 2fr; }
+}
+
 /* ---------- Celular (classe "mobile" no <html>) ---------- */
 .mobile .app {
   padding-left: max(14px, env(safe-area-inset-left, 0px));
@@ -234,5 +390,6 @@
 .mobile .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mobile .dash .card,
 .mobile .station .card { padding: 14px; }
+.mobile .dash header select { min-height: 40px; font-size: 14px; }
 .mobile .dash-footer button,
 .mobile .radar-play { min-height: 40px; }

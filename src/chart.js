@@ -39,7 +39,7 @@ function segments(points) {
  * unit (sufixo dos rótulos), decimals, bars (colunas a partir de zero),
  * marks: [{ value, cls }] linhas tracejadas (ex.: cotas de alerta),
  * tipUnit (sufixo no tooltip; padrão = unit), tipDecimals (casas no tooltip; padrão = decimals),
- * compact (sem eixos nem grade: para os widgets pequenos; o tooltip continua funcionando).
+ * area (preenche abaixo da linha), compact (sem eixos nem grade: para os widgets pequenos; o tooltip continua funcionando).
  */
 export function lineChart(
   series,
@@ -54,6 +54,7 @@ export function lineChart(
     tipUnit = unit,
     tipDecimals = decimals,
     compact = false,
+    area = false,
   } = {},
 ) {
   const W = width;
@@ -119,6 +120,10 @@ export function lineChart(
     } else {
       for (const seg of segments(pts)) {
         const d = seg.map(([t, v]) => `${x(t).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+        if (area && seg.length > 1) {
+          const base = H - PAD.bottom;
+          svg += `<polygon class="area ${s.cls}" points="${x(seg[0][0]).toFixed(1)},${base} ${d} ${x(seg.at(-1)[0]).toFixed(1)},${base}"/>`;
+        }
         svg += seg.length === 1
           ? `<circle class="dot ${s.cls}" cx="${x(seg[0][0]).toFixed(1)}" cy="${y(seg[0][1]).toFixed(1)}" r="2"/>`
           : `<polyline class="line ${s.cls}" points="${d}"/>`;

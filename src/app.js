@@ -3,10 +3,11 @@
 // Só existe enquanto está aberta: fechar destrói a janela e libera a memória.
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { renderers } from "./widgets.js";
+import { renderers, riverChart } from "./widgets.js";
 import { buildSettings, h } from "./settings.js";
 import { createStationTab } from "./station.js";
 import { enableChartHover } from "./chart.js";
+import { renderAlerts } from "./alerts.js";
 import "./settings.css";
 import "./app.css";
 
@@ -74,11 +75,11 @@ export async function startApp() {
   // ---------- Painel ----------
   const data = { config: await invoke("get_config"), weather: null, river: null, radar: null };
   const cards = {
-    temperature: h("div", { class: "card widget-temperature" }),
-    river: h("div", { class: "card widget-river" }),
-    radar: h("div", { class: "card widget-radar" }),
-    forecast: h("div", { class: "card widget-forecast" }),
+    overview: h("section", { class: "card widget-overview" }),
+    river: h("section", { class: "card widget-river" }),
+    radar: h("section", { class: "card widget-radar" }),
   };
+  const alerts = h("section", { class: "alerts", "aria-label": "Alertas" });
   const updated = h("span", { class: "muted" });
   const refreshBtn = h("button", { type: "button" }, "Atualizar agora");
   refreshBtn.addEventListener("click", async () => {
@@ -91,51 +92,87 @@ export async function startApp() {
     }
   });
   panels.painel.append(
+    alerts,
     h("div", { class: "dash-grid" }, Object.values(cards)),
     h("div", { class: "dash-footer" }, updated, refreshBtn),
   );
 
   const dark = matchMedia("(prefers-color-scheme: dark)");
   function renderDash() {
+    cards.overview.innerHTML = renderers.overview(data);
+    cards.river.innerHTML = renderers.river({ ...data, widget: { full_chart: true } });
+    addRiverControls();
+    watchRiverChart();
+    drawRiverChart();
+    drawRadar();
+    updated.textContent = `Atualizado às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+  }
+
+  // ---------- Gráfico e radar no tamanho do cartão ----------
+  // A área do mapa segue o cartão: numa tela grande aparece mais região, não um mapa esticado.
+  let radarSize = [366, 262];
+  function drawRadar() {
     stopRadar();
-    // No painel: previsão da semana inteira e radar mais largo, com todos os quadros para animar.
+    const { clientWidth: w, clientHeight: ht } = cards.radar;
+    if (w && ht) radarSize = [w, ht]; // aba escondida: mantém o último tamanho
+    const tile_px = Math.max(256, Math.min(420, radarSize[0] / 2));
     const widget = {
-      days: 7,
-      view: [2, 0.9],
+      view: radarSize.map((px) => px / tile_px),
+      tile_px,
+      cover: true,
       all_frames: true,
-      full_chart: true,
       map_style: dark.matches ? "Dark" : "Light",
     };
-    for (const [kind, card] of Object.entries(cards)) {
-      card.innerHTML = renderers[kind]({ ...data, widget });
-    }
+    cards.radar.innerHTML = renderers.radar({ ...data, widget });
     addRadarControls();
-    addRiverControls();
-    updated.textContent = `Atualizado às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+  }
+  function drawRiverChart() {
+    const box = cards.river.querySelector(".river-chart");
+    if (box?.clientWidth) {
+      box.innerHTML = riverChart(data.river.readings, data.config.river, box.clientWidth, box.clientHeight);
+    }
+  }
+  let resizeTimer = null;
+  const onResize = new ResizeObserver(() => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      drawRiverChart();
+      // Diferença pequena o CSS resolve; animação em andamento não é interrompida.
+      const { clientWidth: w, clientHeight: ht } = cards.radar;
+      const changed = w && (Math.abs(w / radarSize[0] - 1) > 0.1 || Math.abs(ht / radarSize[1] - 1) > 0.1);
+      if (changed && !radarTimer) drawRadar();
+    }, 150);
+  });
+  onResize.observe(cards.radar);
+  // O espaço do gráfico pode mudar sem o cartão mudar (ex.: as fontes terminam de carregar),
+  // e ele é recriado a cada atualização: observa sempre o atual.
+  let watched = null;
+  function watchRiverChart() {
+    if (watched) onResize.unobserve(watched);
+    watched = cards.river.querySelector(".river-chart");
+    if (watched) onResize.observe(watched);
   }
 
   // ---------- Período do gráfico do rio (vale também para o widget) ----------
   function addRiverControls() {
     if (!data.config.river) return;
     const current = data.config.river_hours ?? 48;
-    const buttons = RIVER_PERIODS.map(([hours, label]) => {
-      const btn = h("button", { type: "button", "aria-pressed": String(hours === current) }, label);
-      btn.addEventListener("click", async () => {
-        if (hours === current) return;
-        for (const b of buttons) b.disabled = true;
-        btn.textContent = "Carregando…";
-        try {
-          await invoke("set_river_hours", { hours });
-        } catch (e) {
-          btn.textContent = label;
-          for (const b of buttons) b.disabled = false;
-          console.error(e);
-        }
-      });
-      return btn;
+    const select = h(
+      "select",
+      { "aria-label": "Período do gráfico" },
+      RIVER_PERIODS.map(([hours, label]) => h("option", { value: hours, selected: hours === current }, label)),
+    );
+    select.addEventListener("change", async () => {
+      select.disabled = true; // o cartão é redesenhado quando os dados chegam
+      try {
+        await invoke("set_river_hours", { hours: Number(select.value) });
+      } catch (e) {
+        select.value = current;
+        select.disabled = false;
+        console.error(e);
+      }
     });
-    // Insere logo abaixo do cabeçalho do card.
-    cards.river.querySelector("header")?.after(h("div", { class: "periods" }, buttons));
+    cards.river.querySelector("header")?.append(select);
   }
 
   // ---------- Animação do radar (só no painel) ----------
@@ -156,13 +193,27 @@ export async function startApp() {
       const t = new Date(Number(frames[i].dataset.time) * 1000);
       label.textContent = t.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     };
-    const btn = h("button", { type: "button", class: "radar-play" }, "▶ Animar últimas 2 h");
-    btn.addEventListener("click", () => {
+    const btn = h("button", { type: "button", class: "radar-play" }, "▶ Animar 2 h");
+    btn.addEventListener("click", async () => {
       if (radarTimer) {
         stopRadar();
         show(frames.length - 1);
-        btn.textContent = "▶ Animar últimas 2 h";
+        btn.textContent = "▶ Animar 2 h";
         return;
+      }
+      const waiting = [...cards.radar.querySelectorAll("img[data-src]")];
+      if (waiting.length) {
+        btn.disabled = true;
+        btn.textContent = "Carregando…";
+        const loaded = waiting.map((img) => new Promise((done) => (img.onload = img.onerror = done)));
+        for (const img of waiting) {
+          img.src = img.dataset.src;
+          img.removeAttribute("data-src");
+        }
+        // Com internet lenta, começa com o que já chegou.
+        await Promise.race([Promise.all(loaded), new Promise((done) => setTimeout(done, 12000))]);
+        if (!btn.isConnected) return; // o mapa foi redesenhado enquanto carregava
+        btn.disabled = false;
       }
       btn.textContent = "■ Parar";
       show(0);
@@ -175,6 +226,9 @@ export async function startApp() {
   data.river = await invoke("get_river");
   data.radar = await invoke("get_radar");
   renderDash();
+
+  renderAlerts(alerts, await invoke("get_alerts"));
+  await listen("alerts-updated", (e) => renderAlerts(alerts, e.payload));
 
   await listen("radar-updated", (e) => {
     data.radar = e.payload;

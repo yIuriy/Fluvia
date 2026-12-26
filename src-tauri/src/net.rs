@@ -59,6 +59,21 @@ pub async fn send(
     }
 }
 
+/// Conexão marcada como limitada no Windows (franquia, celular como roteador)?
+#[cfg(windows)]
+pub fn metered() -> bool {
+    use windows::Networking::Connectivity::{NetworkCostType, NetworkInformation};
+    NetworkInformation::GetInternetConnectionProfile()
+        .and_then(|p| p.GetConnectionCost())
+        .and_then(|c| c.NetworkCostType())
+        .is_ok_and(|t| t == NetworkCostType::Fixed || t == NetworkCostType::Variable)
+}
+
+#[cfg(all(desktop, not(windows)))]
+pub fn metered() -> bool {
+    false
+}
+
 /// Cliente com timeout e o User-Agent do app.
 pub fn client(timeout_secs: u64) -> reqwest::Client {
     reqwest::Client::builder()

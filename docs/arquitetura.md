@@ -25,6 +25,7 @@ O Fluvia é um app [Tauri v2](https://tauri.app): um processo Rust cuida da band
 | `river.rs` | ANA: lista de estações (com cache em disco), nível e chuva, estação mais próxima com dados |
 | `defesacivil.rs` | Defesa Civil RS: GraphQL com as consultas exatas em `defesacivil/*.graphql` |
 | `metar.rs` | aviationweather.gov: aeroporto mais próximo que reporta e seus boletins |
+| `alerts.rs` | Alertas do INMET, do CEMADEN, da Defesa Civil e das cotas do rio; decide o que notificar. O que já foi notificado fica em `alertas_notificados.json` |
 | `geo.rs` | Localização: `Windows.Devices.Geolocation`, com IP como alternativa, e nome do local pelo Nominatim |
 
 ### PC e celular
@@ -52,6 +53,8 @@ Sem framework: módulos JS que geram HTML a partir dos dados.
 | `widgets.js` | Renderizadores de cada tipo de widget, inclusive o mapa do radar montado com tiles |
 | `chart.js` | Gráficos SVG com eixos (linhas e barras) e tooltip com o valor exato sob o mouse |
 | `app.js` | Janela principal: abas, painel, animação do radar, seletor de período do rio |
+| `alerts.js` | Faixa de alertas no topo do Painel |
+| `alert-groups.js` | Junta alertas do mesmo perigo (testes: `npm test`) |
 | `station.js` | Aba Estação (Defesa Civil ou METAR + ANA) |
 | `settings.js` | Aba Configurações |
 | `*.css` | Estilos da janela principal, do radar e do botão × |

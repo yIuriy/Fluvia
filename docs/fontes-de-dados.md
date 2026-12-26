@@ -13,8 +13,21 @@ Todas são públicas e gratuitas, sem cadastro nem chave de API.
 | Estação meteorológica (fora do RS) | METAR via [aviationweather.gov](https://aviationweather.gov/data/api/) + chuva da ANA | ao abrir a aba Estação |
 | Localização automática | Serviço de localização do Windows; se indisponível, [ipwho.is](https://ipwhois.io) (IP) | ao iniciar e a cada 6 h |
 | Nome do local | [Nominatim / OpenStreetMap](https://nominatim.org) | junto com a localização |
+| Avisos meteorológicos | [INMET](https://avisos.inmet.gov.br) (`apiprevmet3.inmet.gov.br/avisos/ativos`) | a cada 30 min |
+| Risco de inundação e deslizamento | [CEMADEN](https://painelalertas.cemaden.gov.br) (`wsAlertas2`) | a cada 30 min |
+| Alertas da Defesa Civil (só no PC) | [IDAP](https://idapfile.mdr.gov.br/idap/api/rss/cap), formato CAP | a cada 30 min |
+| Código IBGE do município | Nominatim (`IBGE:GEOCODIGO`) | quando o local muda |
 
 ## Detalhes e limitações
+
+### Alertas (INMET, CEMADEN e Defesa Civil)
+
+- São as APIs que os próprios sites usam, sem documentação nem garantia: podem mudar sem aviso. Resposta fora do formato aparece como "não foi possível verificar", nunca como "sem alertas".
+- INMET e CEMADEN são filtrados pelo código IBGE do município. O CEMADEN monitora só parte dos municípios do país.
+- O CEMADEN não informa até quando o alerta vale: ele fica em vigor enquanto estiver na lista.
+- Se uma fonte cair, os alertas já obtidos dela continuam na tela por até 6 h, com o aviso da falha.
+- A lista da Defesa Civil é nacional e tem ~19 MB por consulta (~900 MB por dia com o PC ligado 24 h). Por isso fica fora do celular, pausa quando o Windows marca a conexão como limitada e pode ser desligada. Nada disso fica gravado no disco.
+- Um alerta da Defesa Civil vale se citar o município ou se o ponto do local estiver dentro da área. Muitos cobrem só parte do município (ex.: a margem do rio), mas aparecem para o município todo, por segurança.
 
 ### ANA (nível do rio e chuva)
 

@@ -109,16 +109,26 @@ function renderMetar(m) {
       ${tile("Pressão", press.length ? `${fmt(Math.min(...press))}–${fmt(Math.max(...press))} hPa` : "–")}
       ${tile("Vento médio", `${fmt(avg(winds))} km/h`, gusts.length ? `rajada máx. ${fmt(Math.max(...gusts))} km/h` : "")}
     </div>
-    <h3>Temperatura e ponto de orvalho</h3>
-    ${legend(tempSeries)}
-    ${lineChart(tempSeries, { unit: "°", tipUnit: " °C", tipDecimals: 1 })}
-    <h3>Umidade relativa</h3>
-    ${lineChart([{ points: obs.map((o) => [o.t * 1000, humidity(o.temp, o.dewp)]), cls: "s4" }], { unit: "%", height: 140, max: 100, tipUnit: " %" })}
-    <h3>Pressão</h3>
-    ${lineChart([{ points: pts("altim"), cls: "s5" }], { unit: "", height: 140, tipUnit: " hPa" })}
-    <h3>Vento</h3>
-    ${legend(windSeries)}
-    ${lineChart(windSeries, { unit: "", height: 140, tipUnit: " km/h" })}
+    <div class="charts">
+      <div>
+        <h3>Temperatura e ponto de orvalho</h3>
+        ${legend(tempSeries)}
+        ${lineChart(tempSeries, { unit: "°", tipUnit: " °C", tipDecimals: 1 })}
+      </div>
+      <div>
+        <h3>Umidade relativa</h3>
+        ${lineChart([{ points: obs.map((o) => [o.t * 1000, humidity(o.temp, o.dewp)]), cls: "s4" }], { unit: "%", height: 140, max: 100, tipUnit: " %" })}
+      </div>
+      <div>
+        <h3>Pressão</h3>
+        ${lineChart([{ points: pts("altim"), cls: "s5" }], { unit: "", height: 140, tipUnit: " hPa" })}
+      </div>
+      <div>
+        <h3>Vento</h3>
+        ${legend(windSeries)}
+        ${lineChart(windSeries, { unit: "", height: 140, tipUnit: " km/h" })}
+      </div>
+    </div>
     <details>
       <summary class="small muted">Último boletim METAR (texto original)</summary>
       <code class="raw">${esc(last.raw)}</code>
@@ -142,12 +152,18 @@ function renderRain(r) {
       ${esc(r.station.name)} · ${esc(r.station.city)} · ${fmt(r.station.distance_km)} km daqui ·
       última leitura ${fmtHour(new Date(last[0]).getTime())}
     </p>
+    <div class="charts pair">
+    <div>
     <div class="tiles">
       ${tile("Chuva no período", `${fmt(total, 1)} mm`)}
       ${tile("Hora mais chuvosa", wettest && wettest[1] > 0 ? `${fmt(wettest[1], 1)} mm` : "–", wettest && wettest[1] > 0 ? fmtHour(wettest[0]) : "")}
     </div>
+    </div>
+    <div>
     ${lineChart([{ points, cls: "s1" }], { bars: true, unit: "", decimals: 1, height: 140, tipUnit: " mm" })}
-    <p class="muted small">Milímetros por hora.</p>`;
+    <p class="muted small">Milímetros por hora.</p>
+    </div>
+    </div>`;
 }
 
 // ---------- Defesa Civil RS ----------
@@ -214,6 +230,8 @@ function renderDC(dc) {
       ${has.tem_chuva_acumulada ? tile("Chuva", `${fmt(val(d.chuva?.acumulado?.h024), 1)} mm em 24 h`, `1 h: ${fmt(val(d.chuva?.acumulado?.h001), 1)} · 7 dias: ${fmt(val(d.chuva?.acumulado?.h168), 1)} mm`) : ""}
       ${showRiver ? tile("Rio (cota)", `${fmt(val(d.rio?.rio_nivel), 2)} m`, alarmInfo ? `<span class="badge ${alarmInfo[1]}">${alarmInfo[0]}</span>` : trendArrow(val(d.rio?.rio_nivel_tendencia), 0.01)) : ""}
     </div>
+    <div class="tile-groups">
+    <div>
     <h3>Hoje</h3>
     <div class="tiles">
       ${tile("Média", `${fmt(val(d.temperatura?.historico?.diaatual?.media), 1)} °C`, `ontem ${fmt(val(d.temperatura?.historico?.diaanterior?.media), 1)} °C`)}
@@ -221,6 +239,8 @@ function renderDC(dc) {
       ${tile("Mínima", `${fmt(val(d.temperatura?.historico?.diaatual?.minima), 1)} °C`)}
       ${has.tem_umidade ? tile("Umidade média", `${fmt(val(d.umidade?.historico?.diaatual?.media))} %`) : ""}
     </div>
+    </div>
+    <div>
     <h3>No período</h3>
     <div class="tiles">
       ${tile("Temperatura média", `${fmt(avg(pick("temp_media")), 1)} °C`)}
@@ -231,20 +251,34 @@ function renderDC(dc) {
       ${press.length ? tile("Pressão", `${fmt(Math.min(...press))}–${fmt(Math.max(...press))} hPa`) : ""}
       ${gusts.length ? tile("Rajada máxima", `${fmt(Math.max(...gusts))} km/h`) : ""}
     </div>
+    </div>
+    </div>
     <p class="muted small">Gráficos com médias por hora (por 6 h no período de 7 dias).</p>
-    <h3>Temperatura e sensação térmica</h3>
-    ${legend(tempSeries)}
-    ${lineChart(tempSeries, { unit: "°", tipUnit: " °C", tipDecimals: 1 })}
-    <h3>Umidade relativa</h3>
-    ${lineChart([{ points: series("umid_rel"), cls: "s4" }], { unit: "%", height: 140, max: 100, tipUnit: " %" })}
-    <h3>Chuva</h3>
-    ${lineChart([{ points: series("chuva_mm"), cls: "s1" }], { bars: true, decimals: 1, unit: "", height: 130, tipUnit: " mm" })}
-    <h3>Pressão</h3>
-    ${lineChart([{ points: series("pres_atmos"), cls: "s5" }], { height: 140, tipUnit: " hPa", tipDecimals: 1 })}
-    <h3>Vento (km/h)</h3>
-    ${legend(windSeries)}
-    ${lineChart(windSeries, { height: 140, tipUnit: " km/h", tipDecimals: 1 })}
-    ${showRiver ? `<h3>Nível do rio (cota, m)</h3>${lineChart([{ points: riverSeries, cls: "s1" }], { decimals: 2, height: 140, tipUnit: " m" })}` : ""}`;
+    <div class="charts">
+      <div>
+        <h3>Temperatura e sensação térmica</h3>
+        ${legend(tempSeries)}
+        ${lineChart(tempSeries, { unit: "°", tipUnit: " °C", tipDecimals: 1 })}
+      </div>
+      <div>
+        <h3>Umidade relativa</h3>
+        ${lineChart([{ points: series("umid_rel"), cls: "s4" }], { unit: "%", height: 140, max: 100, tipUnit: " %" })}
+      </div>
+      <div>
+        <h3>Chuva</h3>
+        ${lineChart([{ points: series("chuva_mm"), cls: "s1" }], { bars: true, decimals: 1, unit: "", height: 130, tipUnit: " mm" })}
+      </div>
+      <div>
+        <h3>Pressão</h3>
+        ${lineChart([{ points: series("pres_atmos"), cls: "s5" }], { height: 140, tipUnit: " hPa", tipDecimals: 1 })}
+      </div>
+      <div>
+        <h3>Vento (km/h)</h3>
+        ${legend(windSeries)}
+        ${lineChart(windSeries, { height: 140, tipUnit: " km/h", tipDecimals: 1 })}
+      </div>
+      ${showRiver ? `<div><h3>Nível do rio (cota, m)</h3>${lineChart([{ points: riverSeries, cls: "s1" }], { decimals: 2, height: 140, tipUnit: " m" })}</div>` : ""}
+    </div>`;
 }
 
 /** Cria a aba dentro de `root`. Devolve `load()` para buscar os dados. */
@@ -271,7 +305,9 @@ export function createStationTab(root) {
     try {
       const data = await invoke("station_data", { hours });
       // Gráficos desenhados na largura do cartão (32 px = padding do cartão).
-      setDefaultChartWidth(body.clientWidth - 34);
+      // Colunas da grade .charts (app.css).
+      const columns = innerWidth >= 1600 ? 3 : innerWidth >= 1100 ? 2 : 1;
+      setDefaultChartWidth((body.clientWidth - 34 - (columns - 1) * 24) / columns);
       body.innerHTML =
         data.source === "defesacivil"
           ? `

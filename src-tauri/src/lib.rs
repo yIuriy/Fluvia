@@ -1,3 +1,4 @@
+mod alerts;
 mod config;
 mod defesacivil;
 mod geo;
@@ -26,6 +27,8 @@ use tauri::{
 };
 #[cfg(desktop)]
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
+#[cfg(desktop)]
+use tauri_plugin_notification::NotificationExt;
 
 #[cfg(desktop)]
 const WIDGET_PREFIX: &str = "widget-";
@@ -37,6 +40,31 @@ const LOCATE_EVERY: Duration = Duration::from_secs(6 * 3600);
 const LOCATE_MIN_KM: f64 = 5.0;
 /// Distância máxima para escolher uma estação de nível automaticamente.
 const STATION_MAX_KM: f64 = 100.0;
+
+/// Intervalo da verificação de alertas (não segue `refresh_minutes`, que pode ser de horas).
+const ALERTS_EVERY: Duration = Duration::from_secs(30 * 60);
+/// Depois de uma falha, verifica de novo mais cedo.
+const ALERTS_RETRY: Duration = Duration::from_secs(5 * 60);
+
+/// A lista da Defesa Civil é grande: não baixa de novo antes disso (salvo pedido do usuário).
+#[cfg(desktop)]
+const CIVIL_EVERY_MS: i64 = 25 * 60_000;
+#[cfg(desktop)]
+const CIVIL_MANUAL_MS: i64 = 5 * 60_000;
+
+/// Município e fontes da última verificação de alertas.
+#[derive(Default)]
+struct AlertState {
+    /// Local já resolvido e o município dele (`None` = fora do Brasil).
+    place: Option<(Location, Option<geo::Municipality>)>,
+    /// Falha ao descobrir o município: sem ele não dá para verificar nada.
+    place_error: Option<String>,
+    inmet: alerts::Source,
+    cemaden: alerts::Source,
+    civil: alerts::Source,
+    records: alerts::Records,
+    latest: Option<Value>,
+}
 
 struct AppState {
     config: Mutex<Config>,
@@ -51,6 +79,9 @@ struct AppState {
     dc_stations: Mutex<Option<(Instant, Vec<Value>)>>,
     /// Último resultado do widget de estação (24 h).
     station: Mutex<Option<Value>>,
+    alerts: Mutex<AlertState>,
+    /// Uma verificação de alertas por vez.
+    alerts_busy: tauri::async_runtime::Mutex<()>,
 }
 
 /// Argumentos do WebView2, iguais em TODAS as janelas (o WebView2 recusa janelas com
@@ -98,8 +129,13 @@ async fn detect_location(app: AppHandle) -> Result<Location, String> {
 
 #[tauri::command]
 async fn refresh(app: AppHandle) -> Result<(), String> {
-    refresh_all(&app).await;
+    tokio::join!(refresh_all(&app), refresh_alerts(&app, true));
     Ok(())
+}
+
+#[tauri::command]
+fn get_alerts(state: tauri::State<AppState>) -> Option<Value> {
+    state.alerts.lock().unwrap().latest.clone()
 }
 
 /// CSS livre do usuário: `custom.css` na pasta de configuração. Sobrepõe o tema.
@@ -306,11 +342,13 @@ async fn save_settings(app: AppHandle, mut config: Config) -> Result<(), String>
         }
     }
     config.refresh_minutes = config.refresh_minutes.max(5);
+    config.alerts_notify_level = config.alerts_notify_level.min(3);
     config::save(&app, &config).map_err(|e| format!("erro ao salvar: {e}"))?;
     apply_autostart(&app, config.autostart);
     *state.config.lock().unwrap() = config;
     apply_widgets(&app);
     let _ = app.emit("config-updated", ());
+    spawn_alerts(&app);
     if needs_station {
         let app = app.clone();
         tauri::async_runtime::spawn(async move {
@@ -381,6 +419,7 @@ async fn refresh_river(app: &AppHandle) -> Result<(), String> {
         slot.clone()
     };
     app.emit("river-updated", data).map_err(|e| e.to_string())?;
+    publish_alerts(app); // o nível pode ter chegado a uma cota
     result.map(|_| ())
 }
 
@@ -433,6 +472,189 @@ async fn refresh_station(app: &AppHandle) {
     let data = fetch_station(app, 24).await;
     *state.station.lock().unwrap() = Some(data.clone());
     let _ = app.emit("station-updated", data);
+}
+
+// ---------- Alertas ----------
+
+/// Consulta as fontes de alerta para o município do local. Devolve `false` se alguma falhou.
+/// `manual`: pedido pelo usuário ("Atualizar agora").
+async fn refresh_alerts(app: &AppHandle, manual: bool) -> bool {
+    let state = app.state::<AppState>();
+    let _one_at_a_time = state.alerts_busy.lock().await;
+    let (enabled, loc) = {
+        let c = state.config.lock().unwrap();
+        (c.alerts_enabled, c.location.clone())
+    };
+    if !enabled {
+        publish_alerts(app);
+        return true;
+    }
+    let known = {
+        let mut a = state.alerts.lock().unwrap();
+        let known = a.place.as_ref().filter(|(l, _)| same_place(l, &loc)).map(|(_, m)| m.clone());
+        if known.is_none() {
+            // Local novo: os alertas do município anterior não valem mais.
+            a.place = None;
+            (a.inmet, a.cemaden, a.civil) = Default::default();
+        }
+        known
+    };
+    let place = match known {
+        Some(m) => Ok(m),
+        None => geo::municipality(loc.lat, loc.lon).await,
+    };
+    {
+        let mut a = state.alerts.lock().unwrap();
+        a.place_error = place.as_ref().err().cloned();
+        if let Ok(m) = &place {
+            a.place = Some((loc.clone(), m.clone()));
+        }
+    }
+    let ok = match place {
+        Ok(Some(m)) => {
+            let (inmet, cemaden) = tokio::join!(alerts::fetch_inmet(&m.ibge), alerts::fetch_cemaden(&m.ibge));
+            let ok = inmet.is_ok() && cemaden.is_ok();
+            let now = chrono::Utc::now().timestamp_millis();
+            {
+                let mut a = state.alerts.lock().unwrap();
+                a.inmet.update(inmet, now);
+                a.cemaden.update(cemaden, now);
+            }
+            #[cfg(desktop)]
+            let ok = {
+                publish_alerts(app); // a Defesa Civil demora: mostra logo o que já chegou
+                refresh_civil(app, &m, &loc, manual).await && ok
+            };
+            #[cfg(mobile)]
+            let _ = manual;
+            ok
+        }
+        Ok(None) => true,
+        Err(e) => {
+            eprintln!("alertas: {e}");
+            false
+        }
+    };
+    publish_alerts(app);
+    ok
+}
+
+/// Alertas da Defesa Civil. Pausa em conexão limitada, por causa do tamanho da lista.
+#[cfg(desktop)]
+async fn refresh_civil(app: &AppHandle, place: &geo::Municipality, loc: &Location, manual: bool) -> bool {
+    let state = app.state::<AppState>();
+    if !state.config.lock().unwrap().alerts_civil_defense {
+        state.alerts.lock().unwrap().civil = Default::default();
+        return true;
+    }
+    let now = || chrono::Utc::now().timestamp_millis();
+    let every = if manual { CIVIL_MANUAL_MS } else { CIVIL_EVERY_MS };
+    if state.alerts.lock().unwrap().civil.ok_at.is_some_and(|t| now() - t < every) {
+        return true;
+    }
+    if net::metered() {
+        let paused = "A consulta à Defesa Civil está pausada porque esta conexão é limitada.".to_string();
+        state.alerts.lock().unwrap().civil.update(Err(paused), now());
+        return true;
+    }
+    let result = alerts::fetch_civil(place, loc.lat, loc.lon).await;
+    let ok = result.is_ok();
+    state.alerts.lock().unwrap().civil.update(result, now());
+    ok
+}
+
+/// Monta a lista atual (fontes + cotas do rio), manda para as janelas e notifica o que for novo.
+fn publish_alerts(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let cfg = state.config.lock().unwrap().clone();
+    let river = state.river.lock().unwrap().clone();
+    let now = chrono::Utc::now().timestamp_millis();
+    let mut a = state.alerts.lock().unwrap();
+    let mut fresh = vec![];
+    let data = if cfg.alerts_enabled {
+        // Só com leituras em mãos: ao iniciar, o nível ainda não chegou, e apagar o registro
+        // repetiria a notificação a cada início do app.
+        let river = cfg.river.as_ref().zip(river.filter(|d| d["readings"].is_array())).and_then(|(r, data)| {
+            let key = format!("rio:{}", r.code);
+            let previous = a.records.get(&key).map_or(0, |x| x.level);
+            let alert = alerts::river_alert(&data, r, previous, now);
+            if alert.is_none() {
+                a.records.remove(&key);
+            }
+            alert
+        });
+        let items = alerts::merge(&[&a.civil.items, &a.inmet.items, &a.cemaden.items, river.as_slice()], now);
+        fresh = alerts::to_notify(&mut a.records, &items, cfg.alerts_notify_level, now);
+        if let Err(e) = fs::write(alert_records_file(app), json!(a.records).to_string()) {
+            eprintln!("alertas notificados: {e}");
+        }
+        let source = |name: &str, s: &alerts::Source| json!({ "name": name, "error": s.error, "ok_at": s.ok_at });
+        let mut sources = vec![source("INMET", &a.inmet), source("CEMADEN", &a.cemaden)];
+        if cfg!(desktop) && cfg.alerts_civil_defense {
+            sources.push(source("Defesa Civil", &a.civil));
+        }
+        json!({
+            "enabled": true,
+            "place": cfg.location.name,
+            "outside": matches!(&a.place, Some((_, None))),
+            "error": a.place_error,
+            "sources": sources,
+            "items": items,
+        })
+    } else {
+        json!({ "enabled": false })
+    };
+    a.latest = Some(data.clone());
+    drop(a);
+    let _ = app.emit("alerts-updated", data);
+    notify_alerts(app, &fresh, &cfg.location.name);
+}
+
+fn alert_records_file(app: &AppHandle) -> std::path::PathBuf {
+    config::dir(app).join("alertas_notificados.json")
+}
+
+/// O mais grave ganha a própria notificação; se houver muitos, os outros viram um resumo.
+#[cfg(desktop)]
+fn notify_alerts(app: &AppHandle, fresh: &[alerts::Alert], place: &str) {
+    let show = |title: String, body: String| {
+        if let Err(e) = app.notification().builder().title(title).body(body).show() {
+            eprintln!("notificação: {e}");
+        }
+    };
+    let single = if fresh.len() > 3 { 2 } else { fresh.len() };
+    for a in &fresh[..single] {
+        let (title, body) = alerts::notification(a, place);
+        show(title, body);
+    }
+    if fresh.len() > single {
+        show(format!("Mais {} alertas para {place}", fresh.len() - single), "Abra o Fluvia para ver todos.".into());
+    }
+}
+
+/// No celular os alertas aparecem no Painel; notificação ainda não existe lá.
+#[cfg(mobile)]
+fn notify_alerts(_app: &AppHandle, _fresh: &[alerts::Alert], _place: &str) {}
+
+fn spawn_alerts(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        refresh_alerts(&app, false).await;
+    });
+}
+
+fn spawn_alerts_loop(app: &AppHandle, first_run: bool) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if first_run {
+            // O local ainda é o padrão: espera a localização automática para não avisar da cidade errada.
+            tokio::time::sleep(Duration::from_secs(45)).await;
+        }
+        loop {
+            let ok = refresh_alerts(&app, false).await;
+            tokio::time::sleep(if ok { ALERTS_EVERY } else { ALERTS_RETRY }).await;
+        }
+    });
 }
 
 fn save_and_announce(app: &AppHandle) {
@@ -488,6 +710,7 @@ async fn auto_locate(app: &AppHandle) -> bool {
                 if moved {
                     state.config.lock().unwrap().location = loc;
                     save_and_announce(app);
+                    spawn_alerts(app);
                 }
             }
             Err(e) => eprintln!("localização automática: {e}"),
@@ -775,6 +998,7 @@ pub fn run() {
             open_main(app, "painel");
         }))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
+        .plugin(tauri_plugin_notification::init())
         .on_window_event(on_widget_window_event);
     #[cfg(mobile)]
     let builder = builder.plugin(tauri_plugin_geolocation::init());
@@ -785,6 +1009,7 @@ pub fn run() {
             get_weather,
             get_river,
             get_radar,
+            get_alerts,
             detect_location,
             refresh,
             get_custom_css,
@@ -802,6 +1027,10 @@ pub fn run() {
             let handle = app.handle().clone();
             let (cfg, first_run) = config::load(&handle);
             apply_autostart(&handle, cfg.autostart);
+            let records = fs::read_to_string(alert_records_file(&handle))
+                .ok()
+                .and_then(|t| serde_json::from_str(&t).ok())
+                .unwrap_or_default();
 
             app.manage(AppState {
                 config: Mutex::new(cfg),
@@ -813,6 +1042,8 @@ pub fn run() {
                 rain_station: Mutex::new(None),
                 dc_stations: Mutex::new(None),
                 station: Mutex::new(None),
+                alerts: Mutex::new(AlertState { records, ..Default::default() }),
+                alerts_busy: Default::default(),
             });
 
             #[cfg(desktop)]
@@ -827,6 +1058,7 @@ pub fn run() {
             create_mobile_window(&handle, if first_run { "config" } else { "painel" })?;
 
             spawn_refresh_loop(&handle);
+            spawn_alerts_loop(&handle, first_run);
             Ok(())
         })
         .build(tauri::generate_context!())

@@ -1,12 +1,13 @@
 {
   "name": "fluvia",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "test": "node --test",
     "tauri": "tauri",
     "android:dev": "node scripts/android.mjs dev",
     "android:apk": "node scripts/android.mjs build --debug --apk --target aarch64",

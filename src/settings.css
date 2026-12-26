@@ -51,6 +51,10 @@
   flex-direction: column;
   gap: 14px;
 }
+.settings-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+@media (min-width: 1100px) {
+  .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
 .settings h1 { font-size: 20px; margin: 4px 0; }
 .settings h2 { font-family: var(--s-display); font-size: 16px; font-weight: 600; margin: 0 0 8px; }
 .settings section {
