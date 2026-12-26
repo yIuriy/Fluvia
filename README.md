@@ -2,9 +2,11 @@
 
 Widgets leves de clima, nível de rio e radar para a área de trabalho do Windows, com dados públicos e gratuitos (Open-Meteo, ANA, Defesa Civil RS, RainViewer, NASA).
 
+**Página do projeto, com vídeo:** https://yiuriy.github.io/Fluvia/
+
 Antes se chamava AppClima (até a v0.1.0).
 
-![Widgets na área de trabalho](docs/screenshots/widgets.png)
+![Widgets na área de trabalho](site/img/widgets.jpg)
 
 ## Recursos
 
@@ -17,7 +19,7 @@ Antes se chamava AppClima (até a v0.1.0).
 - **Gráficos interativos**: passe o mouse para ver a hora e o valor exato.
 - **Personalizável**: temas, CSS próprio e `config.json` editável.
 
-![Painel em tela cheia](docs/screenshots/painel-tela-cheia.png)
+![Painel em tela cheia](site/img/painel.jpg)
 
 | Painel | Estação | Configurações |
 | --- | --- | --- |

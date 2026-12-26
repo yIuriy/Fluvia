@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fluvia: tempo, rio e alertas na área de trabalho</title>
+<meta name="description" content="Programa grátis para Windows com widgets de previsão, nível do rio, alertas e mapas de radar e satélite.">
+<link rel="canonical" href="https://yiuriy.github.io/Fluvia/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Fluvia">
+<meta property="og:description" content="Previsão, nível do rio, alertas e mapas na área de trabalho do Windows. Grátis e de código aberto.">
+<meta property="og:url" content="https://yiuriy.github.io/Fluvia/">
+<meta property="og:image" content="https://yiuriy.github.io/Fluvia/img/widgets.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icone.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="topo">
+  <a class="marca" href="#inicio"><img src="img/icone.png" alt="" width="36" height="36">Fluvia</a>
+  <nav><a href="#mapas">Mapas</a><a href="#alertas">Alertas</a><a href="https://github.com/yIuriy/Fluvia">GitHub</a></nav>
+</header>
+
+<main id="inicio">
+<section class="abre">
+  <svg class="pampa" viewBox="0 0 1920 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path class="m1" d="M0 300C260 210 480 270 760 240S1300 150 1920 250V700H0Z"/>
+    <path class="m2" d="M0 400C320 320 620 400 980 350S1560 300 1920 370V700H0Z"/>
+    <path class="rio" d="M1180 700C1080 600 1290 520 1190 450S1050 396 1130 350L1152 349C1100 390 1300 410 1310 465S1240 560 1480 700Z"/>
+    <path class="m3" d="M0 540C420 470 700 560 1040 540L1200 700H0Z"/>
+  </svg>
+  <div class="largura">
+    <h1>O tempo, o rio e os alertas da sua cidade, na área de trabalho</h1>
+    <p class="linha">O Fluvia é um programa grátis para Windows. Ele mostra a previsão, o nível do rio mais próximo, os alertas oficiais e mapas de radar e satélite.</p>
+    <p class="acoes"><a class="botao" id="baixar" href="https://github.com/yIuriy/Fluvia/releases/latest">Baixar para Windows</a><a class="outro" href="https://github.com/yIuriy/Fluvia">Ver o código</a></p>
+    <p class="miudo">Windows 10 e 11 (64 bits). Instalador de 2,5 MB, sem conta e sem anúncios.</p>
+    <figure>
+      <video id="filme" controls muted playsinline preload="none" poster="img/capa.jpg" width="1920" height="1080" aria-label="Demonstração do Fluvia: widgets, Painel e os cinco mapas. Sem áudio."><source src="fluvia.mp4" type="video/mp4"></video>
+      <figcaption>Demonstração com dados de Porto Alegre em 26/12/2026. Sem áudio.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="largura dupla">
+  <div>
+    <h2>Widgets que ficam atrás das janelas</h2>
+    <p>Temperatura, previsão, rio, estação meteorológica, alertas e mapas. Arraste cada um para onde quiser e remova os que não usar.</p>
+    <p>Fechou a janela principal? O Fluvia continua na bandeja, atualizando os widgets e avisando dos alertas.</p>
+  </div>
+  <img src="img/widgets.jpg" width="1600" height="900" loading="lazy" alt="Área de trabalho com widgets de temperatura, previsão, nível do rio, alertas, radar, infravermelho, nuvens e temperatura do solo">
+</section>
+
+<section class="mapas" id="mapas">
+  <div class="largura dupla">
+    <div>
+      <h2>Cinco mapas da sua região</h2>
+      <div class="abas" role="group" aria-label="Escolha o mapa">
+        <button data-m="radar" aria-pressed="true">Radar</button><button data-m="ir" aria-pressed="false">Infravermelho</button><button data-m="clouds" aria-pressed="false">Nuvens</button><button data-m="temp" aria-pressed="false">Temperatura</button><button data-m="soil" aria-pressed="false">Umidade do solo</button>
+      </div>
+      <p id="legenda" aria-live="polite">Onde está chovendo agora e como a chuva andou nas últimas 2 horas.</p>
+      <p class="miudo">No programa, passe o mouse em qualquer ponto para ver a distância e, menos no mapa de nuvens, o valor. O botão Expandir abre o mapa na janela toda.</p>
+    </div>
+    <img id="mapa" src="img/mapa-radar.jpg" width="894" height="902" loading="lazy" alt="Mapa de radar no Fluvia, centrado em Porto Alegre">
+  </div>
+</section>
+
+<section class="largura dupla vira" id="alertas">
+  <div>
+    <h2>Alertas do INMET, do CEMADEN e da Defesa Civil</h2>
+    <p>O Fluvia consulta as três fontes a cada 30 minutos e avisa com uma notificação do Windows. Se uma delas não responder, ele diz que não conseguiu verificar.</p>
+    <p class="aviso"><strong>O Fluvia não substitui os avisos oficiais.</strong> Ele é um projeto independente e pode falhar ou atrasar. Envie seu CEP por SMS para 40199 e receba os alertas da Defesa Civil no celular. Em emergência, ligue 190 ou 193.</p>
+  </div>
+  <img src="img/painel.jpg" width="1600" height="858" loading="lazy" alt="Painel do Fluvia com alerta de tempestade, previsão da semana, gráfico do nível do rio e radar">
+</section>
+
+<section class="largura baixa" id="instalar">
+  <h2>Instalar</h2>
+  <div class="colunas">
+    <div><h3>Windows</h3><p>Baixe o arquivo que termina em <b>setup.exe</b> e abra. Não precisa ser administrador.</p><p>O instalador não tem assinatura digital, então o Windows mostra um aviso. Clique em <b>Mais informações</b> e em <b>Executar assim mesmo</b>. O código é público, se quiser conferir antes.</p><p><a href="https://github.com/yIuriy/Fluvia/releases/latest">Baixar a versão mais recente</a></p></div>
+    <div><h3>Android</h3><p>Existe uma versão para celular, a 0.3.0, com previsão, rio, estação, radar e widgets. Ela ainda não tem os alertas nem os mapas novos.</p><p><a href="https://github.com/yIuriy/Fluvia/releases/tag/v0.3.0">Baixar o APK 0.3.0</a></p></div>
+    <div><h3>Onde funciona</h3><p>Previsão e mapas de satélite cobrem o Brasil inteiro. O nível do rio depende de haver uma estação da ANA transmitindo a até 100 km de você.</p><p>O radar pode não mostrar chuva em lugares que nenhum radar alcança.</p></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="largura">
+    <p><b>De onde vêm os dados.</b> Previsão e temperatura: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Radar: <a href="https://www.rainviewer.com/">RainViewer</a>. Infravermelho, nuvens e umidade do solo: <a href="https://www.earthdata.nasa.gov/gibs">NASA GIBS</a>, com o satélite GOES-East (NOAA) e a missão SMAP. Mapa de fundo: Esri e parceiros. Rios: ANA. Estações: Defesa Civil RS e Aviation Weather Center. Alertas: INMET, CEMADEN e Defesa Civil. Busca de lugares: © OpenStreetMap. Essas instituições não têm ligação com o Fluvia.</p>
+    <p>Feito por <a href="https://github.com/yIuriy">yIuriy</a>. Código aberto sob licença MIT.</p>
+  </div>
+</footer>
+<script src="pagina.js"></script>
+</body>
+</html>
